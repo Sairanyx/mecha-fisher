@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <rect width="960" height="400" fill="#ffffff"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#2a9d8f"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#c1121f"/></marker>
+  </defs>
+
+  <!-- panel 1 -->
+  <rect x="10" y="10" width="455" height="380" rx="12" fill="#f4faf9" stroke="#2a9d8f" stroke-width="2"/>
+  <text x="30" y="42" font-size="19" font-weight="bold" fill="#1b6b61">1. Armed: fishing</text>
+  <text x="30" y="64" fill="#444">The clip holds the rod down. The motor jigs</text>
+  <text x="30" y="83" fill="#444">by turning FORWARD, away from the clip.</text>
+  <rect x="40" y="330" width="400" height="12" fill="#c49a6c"/>
+  <polygon points="188,330 212,330 200,282" fill="#b07f4f"/>
+  <path d="M70 296 l7 8 l-12 8 l12 8 l-7 10" stroke="#e76f51" stroke-width="4" fill="none"/>
+  <path d="M60 300 L430 252" stroke="#8b5a2b" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="200" cy="282" r="6" fill="#333"/>
+  <path d="M290 330 V262 H276 V275" stroke="#6c757d" stroke-width="4" fill="none"/>
+  <circle cx="340" cy="306" r="20" fill="#c8ccd0" stroke="#888" stroke-width="2"/>
+  <circle cx="340" cy="306" r="9" fill="#f4a261"/>
+  <path d="M340 306 L304 280" stroke="#e9d8a6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M322 250 A45 45 0 0 1 384 290" stroke="#2a9d8f" stroke-width="3" fill="none" marker-end="url(#ah)"/>
+  <text x="372" y="238" fill="#1b6b61" font-weight="bold">forward</text>
+  <text x="270" y="364" fill="#555" font-size="13">clip</text>
+  <text x="322" y="364" fill="#555" font-size="13">motor + arm</text>
+  <text x="50" y="364" fill="#555" font-size="13">rubber band</text>
+
+  <!-- panel 2 -->
+  <rect x="495" y="10" width="455" height="380" rx="12" fill="#fff4f4" stroke="#c1121f" stroke-width="2"/>
+  <text x="515" y="42" font-size="19" font-weight="bold" fill="#a4161a">2. Bite: hook-set!</text>
+  <text x="515" y="64" fill="#444">The motor turns BACK 90°, the arm knocks the clip</text>
+  <text x="515" y="83" fill="#444">away, and the rubber band snaps the rod UP.</text>
+  <rect x="525" y="330" width="400" height="12" fill="#c49a6c"/>
+  <polygon points="673,330 697,330 685,282" fill="#b07f4f"/>
+  <path d="M572 318 l6 4 l-10 3 l10 3" stroke="#e76f51" stroke-width="4" fill="none"/>
+  <path d="M575 328 L880 200" stroke="#8b5a2b" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="685" cy="282" r="6" fill="#333"/>
+  <path d="M775 330 L748 268 L736 272 L740 284" stroke="#6c757d" stroke-width="4" fill="none"/>
+  <circle cx="825" cy="306" r="20" fill="#c8ccd0" stroke="#888" stroke-width="2"/>
+  <circle cx="825" cy="306" r="9" fill="#f4a261"/>
+  <path d="M825 306 L781 300" stroke="#e9d8a6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M858 268 A45 45 0 0 0 790 262" stroke="#c1121f" stroke-width="3" fill="none" marker-end="url(#ar)"/>
+  <text x="852" y="252" fill="#a4161a" font-weight="bold">back 90°</text>
+  <path d="M893 183 l16 -14 M900 203 l24 -4 M876 175 l6 -20" stroke="#c1121f" stroke-width="3" stroke-linecap="round"/>
+  <text x="770" y="160" font-size="22" font-weight="bold" fill="#c1121f">SNAP!</text>
+  <circle cx="545" cy="125" r="12" fill="#e63946"/>
+  <path d="M528 108 l-8 -8 M545 104 v-11 M562 108 l8 -8" stroke="#e63946" stroke-width="3" stroke-linecap="round"/>
+  <text x="566" y="131" fill="#a4161a" font-weight="bold">LED flashes</text>
+  <text x="725" y="364" fill="#555" font-size="13">clip knocked away</text>
+</svg>

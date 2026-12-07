@@ -48,8 +48,9 @@ const long  MANUAL_PER_CLICK= 128;   // line moved per encoder detent in manual 
 const int   ENC_DIV         = 4;     // encoder transitions per detent (try 2 if it feels slow)
 const unsigned long LONG_PRESS_MS = 1500;
 const unsigned long BLANK_MS      = 150;  // ignore tilt this long after the motor stops
-const unsigned long DOUBLE_TAP_MS = 700;  // 2 tilt edges within this = bite
-const unsigned long HOLD_MS       = 300;  // tilt held off its rest state this long = bite
+const int           TAP_EDGES     = 4;     // 4 tilt flips (= two separate tugs) ...
+const unsigned long TAP_WINDOW_MS = 1000;  // ... within this window = bite. One wobble (2 flips) = wave, ignored
+const unsigned long HOLD_MS       = 1200;  // tip held off its rest state this long = bite (a wave lets go sooner)
 
 // ---------- state ----------
 enum State { STANDBY, MANUAL_DEPTH, AUTO_JIG, BITE_TRIGGERED };
@@ -78,7 +79,8 @@ bool waterPowered = false;
 
 // tilt
 int tiltState = 0, tiltRaw = 0, tiltRest = 0;
-unsigned long tiltChangedAt = 0, tiltOffRestSince = 0, lastEdgeAt = 0;
+unsigned long tiltChangedAt = 0, tiltOffRestSince = 0, tapFirstAt = 0;
+int tapCount = 0;                 // flips counted in the current quiet window
 int tiltEdges = 0;                // edges counted since last 50 Hz sample (for ML)
 bool restCaptured = false;
 
@@ -171,8 +173,8 @@ void updateTilt(unsigned long now) {
     tiltState = tiltRaw;
     tiltEdges++;
     if (state == AUTO_JIG && motorQuietFor(now) >= BLANK_MS) {
-      if (now - lastEdgeAt < DOUBLE_TAP_MS) triggerBite("double tap");
-      lastEdgeAt = now;
+      if (tapCount == 0 || now - tapFirstAt > TAP_WINDOW_MS) { tapCount = 0; tapFirstAt = now; }
+      if (++tapCount >= TAP_EDGES) triggerBite("double tap");
     }
   }
 }
@@ -202,6 +204,7 @@ void fireBite(const char* why) {
 // ---------- auto jig: lift, pause, drop, rest ----------
 void updateJig(unsigned long now) {
   bool moving = motor.distanceToGo() != 0;
+  if (moving) tapCount = 0;            // flips from different quiet windows never add up
   unsigned long pauseMs = 1200 - jigSpeed * 80;     // 1120..400 ms
   switch (phase) {
     case J_IDLE:  motorTo(JIG_STEPS, jigMaxSpeed() * 0.5, 600); phase = J_LIFT; break;   // slow lift

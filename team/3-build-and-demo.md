@@ -3,21 +3,27 @@
 **Your job:** build the fishing rig from recycled materials, then prepare and lead the demo.
 
 ## What it looks like
-```
-  rubber band pulls the rod tip UP
-        ↓
- [back]=====o pivot================[tip + tilt sensor]
-   ↑                                   │ line
- paperclip latch holds the rod DOWN    │
-   ↑                                   ▼
- popsicle arm on the motor shaft   bowl of water ← water sensor clipped on the rim
- bottle-cap spool on the same shaft → line goes over the rod tip into the water
-```
+
+![The rig, side view](img/rig-side.svg)
 - The **motor** winds the line up and down (jigging).
 - When a fish bites, the motor turns **backward**, the popsicle arm knocks the paperclip away,
   and the rubber band snaps the rod up. That's the hook-set.
 
 ---
+
+![Armed vs hook-set](img/hookset.svg)
+
+## Table layout (top view)
+```
+ ┌────────────────────────── table ──────────────────────────┐
+ │                                                           │
+ │  [laptop]   [Arduino + breadboard]      [rig base]  (bowl)│
+ │              ▲                            ▲          ▲    │
+ │              └──── ≥ 30 cm from water ────┘   rod tip over│
+ │                                               the bowl    │
+ └───────────────────────────────────────────────────────────┘
+          judges stand here → they see the rod snap up
+```
 
 ## Step 1: Collect materials (10 min)
 - [ ] Cardboard sheet, about 30×20 cm (the base)
@@ -69,6 +75,13 @@
 - Real tugs aren't detected? Make the tip **softer**.
 - If you're doing the AI part: help Person 2 by making the movements (rocking, blowing, tugging) while they record.
 
+## Example: test the latch by hand first
+1. Push the rod down and hook the paperclip over it. It should stay down by itself.
+2. Turn the motor shaft **backward** a quarter turn by hand (gently).
+3. ✅ The arm knocks the clip and the rod jumps up.
+   ❌ It doesn't? Move the motor closer to the clip, or make the arm longer.
+4. Turn it **forward** by hand: the arm must move **away** from the clip.
+
 ## Step 8: The demo (practise twice from 1:40)
 
 **Before going on stage:**
@@ -91,7 +104,7 @@
 | Question | Answer |
 |---|---|
 | How does it know it's not the motor? | It ignores the sensor while the motor moves and only listens during the pauses. |
-| How does it tell a bite from a wave? | A bite is two quick tugs or a hard pull that holds. Waves are slow and rocking. |
+| How does it tell a bite from a wave? | A wave wobbles the tip once and lets go. A bite is two quick tugs, or a pull that holds for more than 1.2 s. |
 | Why a rubber band? | The small motor is too weak to lift a fish. It only releases the latch, and the band does the work. |
 | What's next? | A waterproof case, a stronger motor, and a phone notification when a fish bites. |
 | What broke? | Be honest. There's a Best Failure prize! |

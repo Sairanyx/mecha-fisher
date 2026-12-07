@@ -4,6 +4,10 @@
 
 **Always unplug the USB cable before changing wires.**
 
+This is what you're building:
+
+![Wiring diagram](img/wiring.svg)
+
 ## What you need
 - [ ] Arduino UNO R4 Minima + USB-C cable
 - [ ] Breadboard + jumper wires
@@ -56,6 +60,9 @@ Read the labels printed on the knob board.
 If the motor later turns the wrong way when you turn the knob, swap the D2 and D3 wires.
 
 ## Step 5: LED (3 min)
+
+![LED legs and the right resistor](img/led-resistor.svg)
+
 1. Put the LED in the breadboard. The **long leg** is +.
 2. Long leg → 1 kΩ resistor → Arduino **D6**.
 3. Short leg → blue (−) rail.
@@ -88,6 +95,14 @@ and if the Arduino restarts every time the motor starts, you need real external 
 - Tape the tilt sensor to the rod tip, with its wires running along the rod.
 - Clip the water sensor to the bowl rim. **Only the bottom 1–2 cm goes in the water. The pins stay dry.**
 - Tape the wires down so nothing gets pulled out during the demo.
+
+## Example: what "done" looks like
+- [ ] Every wire is pushed **all the way** into the breadboard and the Arduino header
+- [ ] The red rail only has 5V things on it, and the blue rail only GND things
+- [ ] The water sensor's VCC goes to **D7** (not the + rail)
+- [ ] The battery − **and** Arduino GND are both on the blue rail
+- [ ] The motor wires are taped so a pull can't rip them out
+- [ ] Person 2 has seen every sensor change on the laptop
 
 ## Wiring summary (photo this!)
 ```

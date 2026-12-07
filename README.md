@@ -24,6 +24,7 @@ mecha-fisher/
 │   ├── 1-electronics.md      ← Person 1 step by step
 │   ├── 2-code.md             ← Person 2 step by step
 │   └── 3-build-and-demo.md   ← Person 3 step by step
+│   └── img/                  ← wiring, rig, hook-set, bite-logic and LED diagrams
 ├── firmware/
 │   └── ice_jig/
 │       └── ice_jig.ino       ← Arduino sketch (Stage 1, plus Stage 2 hooks)
@@ -150,8 +151,9 @@ AUTO_JIG, the motor returns home, the state goes back to STANDBY, and the board 
 
 ### Stage 1 bite rules
 - **The motor masks itself:** tilt changes are ignored while the motor moves and for `BLANK_MS` (150 ms) after it stops.
-- **Double tap:** 2 tilt flips within `DOUBLE_TAP_MS` (0.7 s) in a quiet window counts as a bite.
-- **Held pull:** the tilt state stays off its rest value for `HOLD_MS` (0.3 s) counts as a bite.
+- **Double tap:** `TAP_EDGES` (4) tilt flips within `TAP_WINDOW_MS` (1 s) in a quiet window counts as a bite. That's two separate tugs; a single wobble is only 2 flips, so a wave is ignored.
+- **Held pull:** the tip stays off its rest position for `HOLD_MS` (1.2 s) counts as a bite. A wave lets go sooner.
+- Diagram: [team/img/bite-logic.svg](team/img/bite-logic.svg)
 - **On a bite:** the board prints `BITE (reason)`, the LED flashes, the motor swings back fast to trip the latch,
   and everything stays locked until a long press.
 
@@ -204,8 +206,9 @@ uv run --with pyserial --with pyttsx3 laptop/fish_alert.py
 | `JIG_STEPS` | 600 | The lure moves too little or too much (4096 = one turn) |
 | `HOOKSET_STEPS` | −1024 | The arm doesn't reach the latch (try −1400) |
 | `BLANK_MS` | 150 | The motor's wobble causes false bites: raise it to 250–300 |
-| `DOUBLE_TAP_MS` | 700 | Real taps are missed (raise it) or false alarms happen (lower it) |
-| `HOLD_MS` | 300 | Steady pulls should count sooner or later |
+| `TAP_EDGES` | 4 | Real tugs are missed: try 3. Waves trigger bites: try 6 |
+| `TAP_WINDOW_MS` | 1000 | Tugs are slower than 1 s apart: raise it |
+| `HOLD_MS` | 1200 | Steady pulls take too long to count: lower it. Waves trigger bites: raise it |
 | `ENC_DIV` | 4 | One click feels like ½ step or 2 steps |
 
 ---

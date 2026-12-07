@@ -8,6 +8,24 @@ the numbers at the top.
 
 ---
 
+## How the program works
+
+```mermaid
+stateDiagram-v2
+    [*] --> STANDBY
+    STANDBY --> MANUAL_DEPTH: turn knob
+    STANDBY --> AUTO_JIG: short press (water OK)
+    MANUAL_DEPTH --> AUTO_JIG: short press (water OK)
+    AUTO_JIG --> STANDBY: short press, or water lost
+    AUTO_JIG --> BITE_TRIGGERED: bite detected
+    BITE_TRIGGERED --> STANDBY: long press (1.5 s)
+```
+
+In AUTO_JIG the motor repeats **LIFT → PAUSE → DROP → REST**. The code only listens for bites
+during PAUSE and REST, when the motor is still:
+
+![How the code decides wave or bite](img/bite-logic.svg)
+
 ## Step 1: Install (10 min, do this first)
 
 **Option A, Arduino IDE (easiest):**
@@ -56,8 +74,26 @@ status state=STANDBY water=0(dry) tilt=0 speed=5 pos=0
 | Press the knob, **sensor dry** | `NO_WATER` (good, the safety check works) |
 | Press the knob, **sensor in water** | `STATE AUTO_JIG`, and the motor goes slowly up, pauses, drops fast, rests, and repeats |
 | Turn the knob while jigging | `SPEED 1` … `SPEED 10` |
-| Tap the rod tip twice quickly while the motor pauses | `BITE (double tap)`, the LED flashes fast, and the motor swings backward |
+| Flick the rod tip twice quickly (two separate taps) while the motor pauses | `BITE (double tap)`, the LED flashes fast, and the motor swings backward |
+| Flick the tip **once** while the motor pauses | Nothing. One wobble counts as a wave |
 | **Hold** the knob for 2 seconds | `STATE STANDBY`, and the motor goes back home |
+
+## Example: a good test run in the Serial Monitor
+Your numbers will be different. This is the order things should appear in:
+```
+READY: STANDBY. Turn knob = set depth, press = auto-jig, hold = reset
+status state=STANDBY water=12(dry) tilt=0 speed=5 pos=0
+STATE MANUAL_DEPTH                      ← you turned the knob
+status state=MANUAL_DEPTH water=12(dry) tilt=0 speed=5 pos=384
+NO_WATER: lower the probe into the water first   ← pressed while dry: good!
+status state=MANUAL_DEPTH water=415(wet) tilt=0 speed=5 pos=384
+STATE AUTO_JIG                          ← pressed while wet
+SPEED 6                                 ← turned the knob while jigging
+status state=AUTO_JIG water=418(wet) tilt=1 speed=6 pos=212
+BITE (double tap)                       ← two quick tugs during a pause
+STATE BITE_TRIGGERED
+STATE STANDBY                           ← long press
+```
 
 ## Step 5: Tune the numbers (top of the file, then upload again)
 
@@ -68,8 +104,9 @@ status state=STANDBY water=0(dry) tilt=0 speed=5 pos=0
 | `JIG_STEPS` | 600 | The line moves too little (raise it) or too much (lower it) |
 | `HOOKSET_STEPS` | -1024 | The arm doesn't knock the latch: try -1400 |
 | `BLANK_MS` | 150 | You get bites while nobody touches it: try 250 or 300 |
-| `DOUBLE_TAP_MS` | 700 | Real tugs aren't detected: raise it. False bites: lower it |
-| `HOLD_MS` | 300 | A steady pull takes too long to count: lower it |
+| `TAP_EDGES` | 4 | Real tugs aren't detected: try 3. Waves cause bites: try 6 |
+| `TAP_WINDOW_MS` | 1000 | Your two tugs are slower than 1 s apart: raise it |
+| `HOLD_MS` | 1200 | A steady pull takes too long to count: lower it. Waves cause bites: raise it |
 | `ENC_DIV` | 4 | One knob click feels too small or too big: try 2 |
 
 Change one number at a time, then upload and test again.
