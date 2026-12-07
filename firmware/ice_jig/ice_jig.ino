@@ -1,0 +1,356 @@
+/*
+  Ice-Fishing Jig & Bite Detector  (Arduino UNO R4 Minima)
+  ---------------------------------------------------------
+  Stage 1: non-blocking state machine + rule-based bite detection
+  Stage 2: set OUTPUT_MODE 1 to stream data to Edge Impulse,
+           then define USE_EI and include your exported library.
+
+  WIRING (see README.md for the full table)
+    Encoder CLK/SIA -> D2 (interrupt)   Encoder DT/SIB -> D3 (interrupt)
+    Encoder SW      -> D4               Tilt DOUT      -> D5
+    LED (+1k resistor) -> D6            Liquid VCC     -> D7 (switched power)
+    Liquid AOUT     -> A0               ULN2003 IN1..IN4 -> D8..D11
+    All sensor VCC -> 5V, all GND -> GND, motor driver on EXTERNAL 5V,
+    external supply GND tied to Arduino GND.
+
+  CONTROLS
+    Turn knob in STANDBY      -> MANUAL_DEPTH: moves the line up/down
+    Turn knob in AUTO_JIG     -> jig speed 1..10
+    Short press               -> STANDBY/MANUAL <-> AUTO_JIG (needs water)
+    Long press (1.5 s)        -> reset to STANDBY (re-arm after a bite)
+
+  Library: AccelStepper (arduino-cli lib install AccelStepper)
+*/
+
+#include <AccelStepper.h>
+
+// ---------- build options ----------
+#define OUTPUT_MODE 0   // 0 = human-readable events, 1 = Edge Impulse data forwarder (CSV @ 50 Hz)
+// #define USE_EI       // Stage 2: uncomment after installing your Edge Impulse Arduino library
+
+#ifdef USE_EI
+#include <ice_jig_inferencing.h>   // rename to <YOUR_PROJECT_inferencing.h>
+#endif
+
+// ---------- pins ----------
+const uint8_t PIN_ENC_A = 2, PIN_ENC_B = 3, PIN_ENC_SW = 4;
+const uint8_t PIN_TILT = 5, PIN_ALERT_LED = 6, PIN_WATER_PWR = 7, PIN_WATER = A0;
+// 28BYJ-48 needs coil order IN1, IN3, IN2, IN4
+AccelStepper motor(AccelStepper::HALF4WIRE, 8, 10, 9, 11);
+
+// ---------- tuning (change these at the table) ----------
+const long  STEPS_PER_REV   = 4096;  // half-steps per output-shaft turn
+int         WATER_ON        = 300;   // analog value meaning "probe is wet" (calibrate!)
+int         WATER_OFF       = 220;   // hysteresis: below this = dry
+const long  JIG_STEPS       = 600;   // how far one jig lifts (~53 deg of spool)
+const long  HOOKSET_STEPS   = -1024; // rotate BACKWARD 90 deg past home to trip the latch
+const long  MANUAL_PER_CLICK= 128;   // line moved per encoder detent in manual mode
+const int   ENC_DIV         = 4;     // encoder transitions per detent (try 2 if it feels slow)
+const unsigned long LONG_PRESS_MS = 1500;
+const unsigned long BLANK_MS      = 150;  // ignore tilt this long after the motor stops
+const unsigned long DOUBLE_TAP_MS = 700;  // 2 tilt edges within this = bite
+const unsigned long HOLD_MS       = 300;  // tilt held off its rest state this long = bite
+
+// ---------- state ----------
+enum State { STANDBY, MANUAL_DEPTH, AUTO_JIG, BITE_TRIGGERED };
+enum JigPhase { J_IDLE, J_LIFT, J_PAUSE_TOP, J_DROP, J_REST };
+const char* STATE_NAME[] = {"STANDBY", "MANUAL_DEPTH", "AUTO_JIG", "BITE_TRIGGERED"};
+
+State state = STANDBY;
+JigPhase phase = J_IDLE;
+int jigSpeed = 5;                 // 1..10, set by knob in AUTO_JIG
+unsigned long phaseStart = 0, motorStoppedAt = 0;
+
+// encoder (updated in interrupts)
+volatile long encRaw = 0;
+volatile uint8_t encPrev = 0;
+long encLast = 0;
+
+// button
+bool btnDown = false, longFired = false;
+unsigned long btnSince = 0;
+
+// water sensor (powered only while reading, to slow corrosion)
+int waterLevel = 0;
+bool waterOk = false;
+unsigned long waterT = 0;
+bool waterPowered = false;
+
+// tilt
+int tiltState = 0, tiltRaw = 0, tiltRest = 0;
+unsigned long tiltChangedAt = 0, tiltOffRestSince = 0, lastEdgeAt = 0;
+int tiltEdges = 0;                // edges counted since last 50 Hz sample (for ML)
+bool restCaptured = false;
+
+// output timing
+unsigned long sampleT = 0, statusT = 0, ledT = 0;
+
+// ---------- helpers ----------
+unsigned long motorQuietFor(unsigned long now);
+void triggerBite(const char* why);
+void fireBite(const char* why);
+void say(const char* msg) {
+#if OUTPUT_MODE == 0
+  Serial.println(msg);
+#endif
+}
+
+void setState(State s) {
+  state = s;
+  phase = J_IDLE;
+#if OUTPUT_MODE == 0
+  Serial.print("STATE "); Serial.println(STATE_NAME[s]);
+#endif
+}
+
+void encISR() {
+  // quadrature state table: +1 / -1 for valid transitions, 0 for bounce
+  static const int8_t table[16] = {0,-1,1,0, 1,0,0,-1, -1,0,0,1, 0,1,-1,0};
+  uint8_t cur = (digitalRead(PIN_ENC_A) << 1) | digitalRead(PIN_ENC_B);
+  encRaw += table[(encPrev << 2) | cur];
+  encPrev = cur;
+}
+
+long readDetents() {
+  noInterrupts(); long r = encRaw; interrupts();
+  long det = r / ENC_DIV;
+  long delta = det - encLast;
+  encLast = det;
+  return delta;
+}
+
+float jigMaxSpeed() { return 150 + jigSpeed * 85; }  // 235..1000 half-steps/s
+
+void motorTo(long target, float speed, float accel) {
+  motor.enableOutputs();
+  motor.setMaxSpeed(speed);
+  motor.setAcceleration(accel);
+  motor.moveTo(target);
+}
+
+// ---------- water: power on, wait 10 ms, read, power off, every 250 ms ----------
+void updateWater(unsigned long now) {
+  if (!waterPowered && now - waterT >= 250) {
+    digitalWrite(PIN_WATER_PWR, HIGH); waterPowered = true; waterT = now;
+  } else if (waterPowered && now - waterT >= 10) {
+    waterLevel = analogRead(PIN_WATER);
+    digitalWrite(PIN_WATER_PWR, LOW); waterPowered = false; waterT = now;
+    if (!waterOk && waterLevel > WATER_ON) waterOk = true;
+    if (waterOk && waterLevel < WATER_OFF) waterOk = false;
+  }
+}
+
+// ---------- button: short vs long press ----------
+void updateButton(unsigned long now) {
+  bool down = digitalRead(PIN_ENC_SW) == LOW;
+  if (down && !btnDown) { btnDown = true; btnSince = now; longFired = false; }
+  if (down && btnDown && !longFired && now - btnSince > LONG_PRESS_MS) {
+    longFired = true;
+    motorTo(0, 600, 800);            // return to home so the latch can be re-cocked
+    setState(STANDBY);
+  }
+  if (!down && btnDown) {
+    btnDown = false;
+    if (!longFired && now - btnSince > 30) {        // 30 ms debounce
+      if (state == STANDBY || state == MANUAL_DEPTH) {
+        if (waterOk) { motor.setCurrentPosition(0); setState(AUTO_JIG); }
+        else say("NO_WATER: lower the probe into the water first");
+      } else if (state == AUTO_JIG) {
+        motorTo(0, 600, 800);
+        setState(STANDBY);
+      }
+    }
+  }
+}
+
+// ---------- tilt: debounce + edge counting ----------
+void updateTilt(unsigned long now) {
+  int r = digitalRead(PIN_TILT);
+  if (r != tiltRaw) { tiltRaw = r; tiltChangedAt = now; }
+  if (now - tiltChangedAt > 5 && tiltRaw != tiltState) {   // 5 ms debounce
+    tiltState = tiltRaw;
+    tiltEdges++;
+    if (state == AUTO_JIG && motorQuietFor(now) >= BLANK_MS) {
+      if (now - lastEdgeAt < DOUBLE_TAP_MS) triggerBite("double tap");
+      lastEdgeAt = now;
+    }
+  }
+}
+
+unsigned long motorQuietFor(unsigned long now) {  // ms since the motor stopped (0 while moving)
+  if (motor.distanceToGo() != 0) return 0;
+  return now - motorStoppedAt;
+}
+
+void triggerBite(const char* why) {
+#ifdef USE_EI
+  (void)why;  // with the model enabled, rules only log; the model decides (see runModel)
+  return;
+#endif
+  fireBite(why);
+}
+
+void fireBite(const char* why) {
+  if (state != AUTO_JIG) return;
+#if OUTPUT_MODE == 0
+  Serial.print("BITE ("); Serial.print(why); Serial.println(")");
+#endif
+  setState(BITE_TRIGGERED);
+  motorTo(HOOKSET_STEPS, 1000, 4000);  // fast backward swing trips the latch
+}
+
+// ---------- auto jig: lift, pause, drop, rest ----------
+void updateJig(unsigned long now) {
+  bool moving = motor.distanceToGo() != 0;
+  unsigned long pauseMs = 1200 - jigSpeed * 80;     // 1120..400 ms
+  switch (phase) {
+    case J_IDLE:  motorTo(JIG_STEPS, jigMaxSpeed() * 0.5, 600); phase = J_LIFT; break;   // slow lift
+    case J_LIFT:  if (!moving) { phase = J_PAUSE_TOP; phaseStart = now; restCaptured = false; } break;
+    case J_PAUSE_TOP:
+      if (now - phaseStart > pauseMs) { motorTo(0, jigMaxSpeed(), 3000); phase = J_DROP; }      // fast drop
+      break;
+    case J_DROP:  if (!moving) { phase = J_REST; phaseStart = now; restCaptured = false; } break;
+    case J_REST:
+      if (now - phaseStart > pauseMs * 2) { phase = J_IDLE; }
+      break;
+  }
+
+  // "held" bite: rod tip stays off its rest position while the motor is still
+  if ((phase == J_PAUSE_TOP || phase == J_REST) && motorQuietFor(now) >= BLANK_MS) {
+    if (!restCaptured) { tiltRest = tiltState; restCaptured = true; tiltOffRestSince = 0; }
+    if (tiltState != tiltRest) {
+      if (!tiltOffRestSince) tiltOffRestSince = now;
+      else if (now - tiltOffRestSince > HOLD_MS) triggerBite("held pull");
+    } else tiltOffRestSince = 0;
+  }
+
+  if (!waterOk) {                     // safety interlock: probe out of water
+    say("NO_WATER: auto-jig stopped");
+    motorTo(0, 600, 800);
+    setState(STANDBY);
+  }
+}
+
+// ---------- LED patterns ----------
+void updateLed(unsigned long now) {
+  bool on = false;
+  switch (state) {
+    case STANDBY:        on = (now / 1000) % 10 == 0; break;          // short blip every 10 s
+    case MANUAL_DEPTH:   on = (now / 500) % 2; break;                  // slow blink
+    case AUTO_JIG:       on = (phase == J_LIFT || phase == J_DROP); break;
+    case BITE_TRIGGERED: on = (now / 100) % 2; break;                  // fast flash
+  }
+  digitalWrite(PIN_ALERT_LED, on);
+}
+
+#ifdef USE_EI
+// ---------- Stage 2: Edge Impulse classifier on a sliding window ----------
+// Feature order MUST match the data forwarder columns: tilt, edges, phase, water
+static float eiBuf[EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE];
+static size_t eiIdx = 0;
+static bool eiFull = false;
+unsigned long eiT = 0;
+
+void eiPush(float a, float b, float c, float d) {
+  float f[4] = {a, b, c, d};
+  for (int i = 0; i < 4; i++) {
+    eiBuf[eiIdx++] = f[i];
+    if (eiIdx >= EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE) { eiIdx = 0; eiFull = true; }
+  }
+}
+
+void runModel(unsigned long now) {
+  if (!eiFull || now - eiT < 250 || state != AUTO_JIG) return;   // classify 4x per second
+  eiT = now;
+  static float win[EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE];
+  for (size_t i = 0; i < EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE; i++)    // unroll ring buffer, oldest first
+    win[i] = eiBuf[(eiIdx + i) % EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE];
+  signal_t sig;
+  numpy::signal_from_buffer(win, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE, &sig);
+  ei_impulse_result_t res = {0};
+  if (run_classifier(&sig, &res, false) != EI_IMPULSE_OK) return;
+  for (size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
+    if (strcmp(res.classification[i].label, "FISH_BITE") == 0 && res.classification[i].value > 0.80f) {
+      fireBite("model");
+    }
+  }
+}
+#endif
+
+// ---------- setup / loop ----------
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_ENC_A, INPUT_PULLUP);
+  pinMode(PIN_ENC_B, INPUT_PULLUP);
+  pinMode(PIN_ENC_SW, INPUT_PULLUP);
+  pinMode(PIN_TILT, INPUT_PULLUP);
+  pinMode(PIN_ALERT_LED, OUTPUT);
+  pinMode(PIN_WATER_PWR, OUTPUT);
+  encPrev = (digitalRead(PIN_ENC_A) << 1) | digitalRead(PIN_ENC_B);
+  attachInterrupt(digitalPinToInterrupt(PIN_ENC_A), encISR, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(PIN_ENC_B), encISR, CHANGE);
+  tiltState = tiltRaw = digitalRead(PIN_TILT);
+  motor.setCurrentPosition(0);
+  motor.disableOutputs();
+  sampleT = millis();
+  say("READY: STANDBY. Turn knob = set depth, press = auto-jig, hold = reset");
+}
+
+void loop() {
+  unsigned long now = millis();
+  bool wasMoving = motor.distanceToGo() != 0;
+  motor.run();                                       // non-blocking: one step at most per call
+  if (wasMoving && motor.distanceToGo() == 0) {
+    motorStoppedAt = now;
+    if (state != AUTO_JIG) motor.disableOutputs();   // cool motor, save battery (gearbox holds position)
+  }
+
+  updateWater(now);
+  updateButton(now);
+  updateTilt(now);
+
+  long turn = readDetents();
+  if (turn) {
+    if (state == STANDBY || state == MANUAL_DEPTH) {
+      if (state == STANDBY) setState(MANUAL_DEPTH);
+      motorTo(motor.targetPosition() + turn * MANUAL_PER_CLICK, 700, 1500);
+    } else if (state == AUTO_JIG) {
+      jigSpeed = constrain(jigSpeed + (int)turn, 1, 10);
+#if OUTPUT_MODE == 0
+      Serial.print("SPEED "); Serial.println(jigSpeed);
+#endif
+    }
+  }
+
+  if (state == AUTO_JIG) updateJig(now);
+  updateLed(now);
+
+  // 50 Hz sample: Edge Impulse CSV and/or model buffer
+  if (now - sampleT >= 20) {
+    sampleT += 20;
+#if OUTPUT_MODE == 1
+    Serial.print(tiltState); Serial.print(',');
+    Serial.print(tiltEdges); Serial.print(',');
+    Serial.print(state == AUTO_JIG ? (int)phase : 0); Serial.print(',');
+    Serial.println(waterLevel);
+#endif
+#ifdef USE_EI
+    eiPush(tiltState, tiltEdges, state == AUTO_JIG ? (int)phase : 0, waterLevel);
+#endif
+    tiltEdges = 0;
+  }
+#ifdef USE_EI
+  runModel(now);
+#endif
+
+#if OUTPUT_MODE == 0
+  if (now - statusT >= 1000) {        // 1 Hz status for the Serial Monitor
+    statusT = now;
+    Serial.print("status state="); Serial.print(STATE_NAME[state]);
+    Serial.print(" water="); Serial.print(waterLevel); Serial.print(waterOk ? "(wet)" : "(dry)");
+    Serial.print(" tilt="); Serial.print(tiltState);
+    Serial.print(" speed="); Serial.print(jigSpeed);
+    Serial.print(" pos="); Serial.println(motor.currentPosition());
+  }
+#endif
+}
