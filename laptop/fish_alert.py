@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Laptop side: prints the rig's status and says "Fish on!" through the AirPods.
+"""Laptop side: prints the rig's status and says "Fish on!" through the laptop speaker.
 
   uv run --with pyserial --with pyttsx3 fish_alert.py            # auto-detect port
   uv run --with pyserial --with pyttsx3 fish_alert.py /dev/ttyACM0

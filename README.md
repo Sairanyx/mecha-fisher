@@ -4,7 +4,10 @@ An automated ice-fishing rig built at **Hardware Tinker Night** (Turku Startup H
 
 An Arduino UNO R4 Minima jigs a lure with a stepper motor. It refuses to run unless the line is in
 water, ignores wind, waves and its own motor wobble, and when a fish bites it trips a spring-loaded
-hook-set and says **"Fish on!"** in your AirPods.
+hook-set, flashes the LED and prints `BITE`.
+
+> **Lost? Start here → [team/README.md](team/README.md).** Each of us has a simple step-by-step guide:
+> [1 Electronics](team/1-electronics.md) · [2 Code](team/2-code.md) · [3 Build & demo](team/3-build-and-demo.md)
 
 - **Stage 1** (must work by the decision point): a non-blocking state machine with rule-based bite detection.
 - **Stage 2** (bonus): an on-device TinyML classifier trained in Edge Impulse.
@@ -16,11 +19,16 @@ hook-set and says **"Fish on!"** in your AirPods.
 ```
 mecha-fisher/
 ├── README.md                 ← this plan
+├── team/
+│   ├── README.md             ← who does what + checkpoints
+│   ├── 1-electronics.md      ← Person 1 step by step
+│   ├── 2-code.md             ← Person 2 step by step
+│   └── 3-build-and-demo.md   ← Person 3 step by step
 ├── firmware/
 │   └── ice_jig/
 │       └── ice_jig.ino       ← Arduino sketch (Stage 1, plus Stage 2 hooks)
 ├── laptop/
-│   └── fish_alert.py         ← reads the board over USB, speaks through the AirPods
+│   └── fish_alert.py         ← optional: laptop says "Fish on!" when the board reports a bite
 └── ml/
     └── README.md             ← Edge Impulse data collection, training, deployment
 ```
@@ -164,7 +172,7 @@ arduino-cli monitor -p /dev/ttyACM0 -c baudrate=115200
 ```
 If the upload fails, **double-tap RESET** (the L LED pulses) and upload again.
 
-Voice alerts (close the Serial Monitor first, because only one program can hold the port):
+Optional laptop alert, which says "Fish on!" through the laptop speaker (close the Serial Monitor first, because only one program can hold the port):
 ```bash
 uv run --with pyserial --with pyttsx3 laptop/fish_alert.py
 ```
@@ -184,7 +192,7 @@ uv run --with pyserial --with pyttsx3 laptop/fish_alert.py
 | 7 | Turn the knob while jigging | `SPEED n` | |
 | 8 | Double-tap the tip during a pause | `BITE`, fast flash, arm swings back | Tune section 8 |
 | 9 | Long press | `STATE STANDBY`, motor home | |
-| 10 | `fish_alert.py` running | "Fish on!" in the AirPods | Close the monitor; check the laptop audio output |
+| 10 | (optional) `fish_alert.py` running | Laptop says "Fish on!" on a bite | Close the monitor first |
 
 ---
 
@@ -216,9 +224,9 @@ score above 0.80 fires the hook-set.
 | Time | A: hardware | B: firmware | C: laptop, ML and pitch |
 |---|---|---|---|
 | 0:00–0:10 | Sort parts, get power and a bowl | Upload the sketch | Create the Edge Impulse account, `npm i -g edge-impulse-cli` |
-| 0:10–0:25 | Wire the sensors and LED | Bring-up 1–3 | Pair the AirPods, test `fish_alert.py` |
-| 0:25–0:45 | Wire the motor and external power | Bring-up 4–7 | Gather cardboard, sticks and bands |
-| 0:45–1:05 | Rod, latch, spool, probe mount | Bring-up 8–10, tuning | Draft the pitch |
+| 0:10–0:25 | Wire the sensors and LED | Bring-up 1–3 | Gather cardboard, sticks, bands, a bowl of water |
+| 0:25–0:45 | Wire the motor and external power | Bring-up 4–7 | Draft the pitch, test `fish_alert.py` (optional) |
+| 0:45–1:05 | Rod, latch, spool, probe mount | Bring-up 8–10, tuning | Help build the rig, finish the pitch |
 | **1:05** | **Decision: is Stage 1 solid? Then Stage 2. If not, keep fixing.** | | |
 | 1:05–1:30 | Make the latch reliable | `OUTPUT_MODE 1` | Record the three labels |
 | 1:30–1:40 | | Train, export, `USE_EI` | Test the model |
@@ -233,7 +241,7 @@ score above 0.80 fires the hook-set.
 2. **0:10** Lift the probe out of the water and press: *no water, no jigging*. Put it back.
 3. **0:20** Press: it jigs. Turn the knob: the speed changes live.
 4. **0:30** Rock the rod and blow on it: nothing happens. "Wind and waves are ignored."
-5. **0:40** Two sharp tugs: the LED flashes, the latch trips, the rod snaps up, and **"Fish on!"** plays in the AirPods.
+5. **0:40** Two sharp tugs: the LED flashes, the latch trips, and the rod snaps up.
 6. **0:50** "On-device ML on a €20 board, with no cloud, which matters on a frozen lake with no signal."
 
 Prize targets: **Best Engineering**, **"Could be a startup"**, and **Best Failure** if the rod launches across the room.
