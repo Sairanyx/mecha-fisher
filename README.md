@@ -219,19 +219,10 @@ score above 0.80 fires the hook-set.
 
 ---
 
-## 10. Timeline (team of 3, 2-hour sprint)
+## 10. Timeline and roles
 
-| Time | A: hardware | B: firmware | C: laptop, ML and pitch |
-|---|---|---|---|
-| 0:00–0:10 | Sort parts, get power and a bowl | Upload the sketch | Create the Edge Impulse account, `npm i -g edge-impulse-cli` |
-| 0:10–0:25 | Wire the sensors and LED | Bring-up 1–3 | Gather cardboard, sticks, bands, a bowl of water |
-| 0:25–0:45 | Wire the motor and external power | Bring-up 4–7 | Draft the pitch, test `fish_alert.py` (optional) |
-| 0:45–1:05 | Rod, latch, spool, probe mount | Bring-up 8–10, tuning | Help build the rig, finish the pitch |
-| **1:05** | **Decision: is Stage 1 solid? Then Stage 2. If not, keep fixing.** | | |
-| 1:05–1:30 | Make the latch reliable | `OUTPUT_MODE 1` | Record the three labels |
-| 1:30–1:40 | | Train, export, `USE_EI` | Test the model |
-| **1:40** | **Feature freeze: commit a working sketch** | | |
-| 1:40–2:00 | Rehearse the demo twice, charge everything, tidy the wires | | |
+See **[team/README.md](team/README.md)**: three parts (Electronics, Code, Build & demo), with
+checkpoints at 0:25, 0:45, 1:05 (decide on the AI part), 1:40 (feature freeze) and 1:50 (rehearsal).
 
 ---
 
