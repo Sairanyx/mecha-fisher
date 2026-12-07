@@ -1,7 +1,7 @@
 # Part 2: Code (Person 2)
 
-**Your job:** upload the code, test each part as soon as Person 1 wires it, tune the numbers,
-and (if there's time) do the AI upgrade.
+**Your job:** upload the code, test each part as soon as Person 1 wires it, and tune the numbers
+until it works every time.
 
 The code is in `firmware/ice_jig/ice_jig.ino`. You don't need to write new code, only change
 the numbers at the top.
@@ -111,23 +111,15 @@ STATE STANDBY                           ← long press
 
 Change one number at a time, then upload and test again.
 
-→ **Checkpoint 1:05:** a full test in the bowl with Person 3. If everything works, go to Step 6 (AI).
-If not, keep fixing; the AI part is optional.
+→ **Checkpoint 1:05:** a full test in the bowl with Person 3.
 
-## Step 6: AI upgrade (only if Step 5 works at 1:05)
-Do this together with Person 3. They make the movements, you handle the laptop.
-Full instructions: [../ml/README.md](../ml/README.md). Short version:
-1. Install the tool: `npm install -g edge-impulse-cli`, and make a free account on edgeimpulse.com.
-2. At the top of the code, set `#define OUTPUT_MODE 1` and upload. The board now streams numbers.
-3. Close the Serial Monitor, run `edge-impulse-data-forwarder --frequency 50`, name the values `tilt,edges,phase,water`.
-4. On the website, record 10-second clips while the motor jigs:
-   - `NORMAL_JIG`: nobody touches it (about 3 min in total)
-   - `WIND_OR_WAVE`: Person 3 slowly rocks the rod or blows on it (about 3 min)
-   - `FISH_BITE`: Person 3 tugs the line sharply (about 3 min, lots of tugs)
-5. Train with a 2000 ms window and Spectral Analysis plus Classification, then export an **Arduino library**.
-6. Install the zip, set `OUTPUT_MODE 0`, uncomment `#define USE_EI`, fix the `#include` name, and upload.
+## Step 6: Make it reliable (1:05–1:40)
+Run the full test (jig, wave, two tugs, held pull, latch trips, long press) again and again with Person 3.
+Fix whatever fails, one number at a time. Test at a low **and** a high jig speed.
 
-**At 1:40: stop, and save the code that works.** If the AI part misbehaves, comment out `USE_EI` again.
+**At 1:40: stop, and save the code that works.**
+
+(The AI upgrade is for next time: see [../ml/README.md](../ml/README.md).)
 
 ## Optional: laptop says "Fish on!"
 ```bash

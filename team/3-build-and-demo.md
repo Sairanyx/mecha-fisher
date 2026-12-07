@@ -73,7 +73,7 @@
 - The latch doesn't trip? Tell Person 2 to change `HOOKSET_STEPS` (more turn), or move the arm closer.
 - False bites while jigging? Make the flexible tip **stiffer** (shorter or thicker).
 - Real tugs aren't detected? Make the tip **softer**.
-- If you're doing the AI part: help Person 2 by making the movements (rocking, blowing, tugging) while they record.
+- Help Person 2 run the full test again and again: rock, blow, tug twice, pull and hold.
 
 ## Example: test the latch by hand first
 1. Push the rod down and hook the paperclip over it. It should stay down by itself.

@@ -1,6 +1,6 @@
 # Stage 2: Edge Impulse TinyML bite classifier
 
-Start this only once Stage 1 works (see the main README, section 10).
+**Not part of the first build night.** This is the plan for the next version, once Stage 1 works reliably.
 
 ## 1. Setup
 1. Create a free account at <https://edgeimpulse.com> and a project called `mecha-fisher`.

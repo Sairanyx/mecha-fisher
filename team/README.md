@@ -5,7 +5,7 @@ We split the project into **3 parts**. Each person follows their own step-by-ste
 | Part | Person | Guide | In one sentence |
 |---|---|---|---|
 | **1. Electronics** | Person 1 | [1-electronics.md](1-electronics.md) | Wire every sensor, the LED and the motor to the Arduino on the breadboard. |
-| **2. Code** | Person 2 | [2-code.md](2-code.md) | Upload the code, test each part as it's wired, tune the numbers, then do the AI upgrade. |
+| **2. Code** | Person 2 | [2-code.md](2-code.md) | Upload the code, test each part as it's wired, and tune the numbers. |
 | **3. Build & demo** | Person 3 | [3-build-and-demo.md](3-build-and-demo.md) | Build the fishing rig from recycled stuff, then prepare and run the demo. |
 
 You don't need to read the big README. Just follow your own guide.
@@ -51,12 +51,12 @@ gantt
     Install + first upload            :p2a, 00:00, 15m
     Test each part as it's wired      :p2b, after p2a, 30m
     Tune the numbers                  :p2c, after p2b, 20m
-    AI upgrade (optional)             :p2d, after p2c, 35m
+    Full tests + fixes with Person 3  :p2d, after p2c, 35m
     section 3 Build & demo
     Collect materials                 :p3a, 00:00, 10m
     Base, rod, spring, latch          :p3b, after p3a, 30m
     Spool, arm, tip, water sensor     :p3c, after p3b, 25m
-    Fix mechanics / help with AI      :p3d, after p3c, 35m
+    Fix the mechanics                 :p3d, after p3c, 35m
     section Everyone
     Rehearse the demo                 :r1, 01:40, 20m
 ```
@@ -67,7 +67,7 @@ gantt
 |---|---|---|
 | **0:25** | Sensors wired | Person 2 sees the water, tilt and knob values change on the laptop |
 | **0:45** | Motor alive | The knob moves the motor, and pressing it starts jigging |
-| **1:05** | Rig complete | Full test in the bowl: jigging, a tug gives a bite, the latch trips. **Decide whether to do the AI part** |
+| **1:05** | Rig complete | Full test in the bowl: jigging, a tug gives a bite, the latch trips. **From here on: only make it more reliable** |
 | **1:40** | Feature freeze | Nothing new. Only fixes. Save the working code |
 | **1:50** | Rehearsal | Run the demo twice |
 

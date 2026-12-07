@@ -10,7 +10,7 @@ hook-set, flashes the LED and prints `BITE`.
 > [1 Electronics](team/1-electronics.md) · [2 Code](team/2-code.md) · [3 Build & demo](team/3-build-and-demo.md)
 
 - **Stage 1** (must work by the decision point): a non-blocking state machine with rule-based bite detection.
-- **Stage 2** (bonus): an on-device TinyML classifier trained in Edge Impulse.
+- **Stage 2** (next time, not tonight): an on-device TinyML classifier trained in Edge Impulse.
 
 ---
 
@@ -23,7 +23,7 @@ mecha-fisher/
 │   ├── README.md             ← who does what + checkpoints
 │   ├── 1-electronics.md      ← Person 1 step by step
 │   ├── 2-code.md             ← Person 2 step by step
-│   └── 3-build-and-demo.md   ← Person 3 step by step
+│   ├── 3-build-and-demo.md   ← Person 3 step by step
 │   └── img/                  ← wiring, rig, hook-set, bite-logic and LED diagrams
 ├── firmware/
 │   └── ice_jig/
@@ -31,7 +31,7 @@ mecha-fisher/
 ├── laptop/
 │   └── fish_alert.py         ← optional: laptop says "Fish on!" when the board reports a bite
 └── ml/
-    └── README.md             ← Edge Impulse data collection, training, deployment
+    └── README.md             ← Stage 2 for next time: Edge Impulse data collection, training, deployment
 ```
 
 ---
@@ -47,7 +47,7 @@ mecha-fisher/
    and we always record training data with the motor running.
 5. **Edge Impulse on the R4 Minima** isn't an official board, but the *Arduino library* export compiles for its
    Cortex-M4. It has 32 KB of RAM, so keep the model small (Spectral Analysis plus a small dense network, int8).
-6. **Time box:** Stage 1 must be demo-ready by **1:05** into the sprint. Stage 2 is a bonus.
+6. **Time box:** Stage 1 must be demo-ready by **1:05** into the sprint. Stage 2 is left for next time.
 
 ---
 
@@ -153,6 +153,8 @@ AUTO_JIG, the motor returns home, the state goes back to STANDBY, and the board 
 - **The motor masks itself:** tilt changes are ignored while the motor moves and for `BLANK_MS` (150 ms) after it stops.
 - **Double tap:** `TAP_EDGES` (4) tilt flips within `TAP_WINDOW_MS` (1 s) in a quiet window counts as a bite. That's two separate tugs; a single wobble is only 2 flips, so a wave is ignored.
 - **Held pull:** the tip stays off its rest position for `HOLD_MS` (1.2 s) counts as a bite. A wave lets go sooner.
+- **A pause waits for a possible bite:** if a tug or pull has started, the pause is stretched (by up to `MAX_EXTEND_MS`, 1.5 s)
+  until it's decided, so bites are caught even at speed 10, where the pauses are short.
 - Diagram: [team/img/bite-logic.svg](team/img/bite-logic.svg)
 - **On a bite:** the board prints `BITE (reason)`, the LED flashes, the motor swings back fast to trip the latch,
   and everything stays locked until a long press.
@@ -209,11 +211,14 @@ uv run --with pyserial --with pyttsx3 laptop/fish_alert.py
 | `TAP_EDGES` | 4 | Real tugs are missed: try 3. Waves trigger bites: try 6 |
 | `TAP_WINDOW_MS` | 1000 | Tugs are slower than 1 s apart: raise it |
 | `HOLD_MS` | 1200 | Steady pulls take too long to count: lower it. Waves trigger bites: raise it |
+| `MAX_EXTEND_MS` | 1500 | The jig stalls too long while the rod is rocked: lower it (keep it above `HOLD_MS`) |
 | `ENC_DIV` | 4 | One click feels like ½ step or 2 steps |
 
 ---
 
-## 9. Stage 2: TinyML
+## 9. Stage 2: TinyML (next time)
+
+Not part of tonight's build. The firmware keeps the hooks (`OUTPUT_MODE 1`, `USE_EI`) so it can be added later.
 
 Full steps are in **[ml/README.md](ml/README.md)**. In short: stream CSV at 50 Hz, then record
 `NORMAL_JIG`, `WIND_OR_WAVE` and `FISH_BITE` with the motor running. Train Spectral Analysis plus
@@ -225,7 +230,7 @@ score above 0.80 fires the hook-set.
 ## 10. Timeline and roles
 
 See **[team/README.md](team/README.md)**: three parts (Electronics, Code, Build & demo), with
-checkpoints at 0:25, 0:45, 1:05 (decide on the AI part), 1:40 (feature freeze) and 1:50 (rehearsal).
+checkpoints at 0:25, 0:45, 1:05 (full test in the bowl), 1:40 (feature freeze) and 1:50 (rehearsal).
 
 ---
 
@@ -236,7 +241,7 @@ checkpoints at 0:25, 0:45, 1:05 (decide on the AI part), 1:40 (feature freeze) a
 3. **0:20** Press: it jigs. Turn the knob: the speed changes live.
 4. **0:30** Rock the rod and blow on it: nothing happens. "Wind and waves are ignored."
 5. **0:40** Two sharp tugs: the LED flashes, the latch trips, and the rod snaps up.
-6. **0:50** "On-device ML on a €20 board, with no cloud, which matters on a frozen lake with no signal."
+6. **0:50** "It runs entirely on a €20 board, with no internet, which matters on a frozen lake with no signal."
 
 Prize targets: **Best Engineering**, **"Could be a startup"**, and **Best Failure** if the rod launches across the room.
 
@@ -249,7 +254,6 @@ Prize targets: **Best Engineering**, **"Could be a startup"**, and **Best Failur
 | No external power | Arduino 5V pin, low jig speed |
 | The latch is unreliable | Drop the rubber band; the hook-set becomes a fast spool wind |
 | The tilt sensor is noisy | Stiffen the tip, raise `BLANK_MS` |
-| The model trains poorly | Demo with the rules, and show the confusion matrix as work in progress |
 | Encoder clicks are erratic | `ENC_DIV` = 2, check SIA→D2 and SIB→D3 |
 | Water near the electronics | Keep everything at least 30 cm away, tape the probe pins |
 
@@ -264,6 +268,6 @@ Prize targets: **Best Engineering**, **"Could be a startup"**, and **Best Failur
 
 ## Status
 
-- `firmware/ice_jig` compiles for `arduino:renesas_uno:minima` in both `OUTPUT_MODE 0` and `1`
+- The firmware before the latest fixes compiled for `arduino:renesas_uno:minima` in both `OUTPUT_MODE 0` and `1`
   (17% flash, 12% RAM). It hasn't been run on hardware yet.
 - The `USE_EI` path can only be compiled once the Edge Impulse library has been exported.

@@ -51,6 +51,7 @@ const unsigned long BLANK_MS      = 150;  // ignore tilt this long after the mot
 const int           TAP_EDGES     = 4;     // 4 tilt flips (= two separate tugs) ...
 const unsigned long TAP_WINDOW_MS = 1000;  // ... within this window = bite. One wobble (2 flips) = wave, ignored
 const unsigned long HOLD_MS       = 1200;  // tip held off its rest state this long = bite (a wave lets go sooner)
+const unsigned long MAX_EXTEND_MS = 1500;  // a pause waits at most this much longer for a possible bite to finish
 
 // ---------- state ----------
 enum State { STANDBY, MANUAL_DEPTH, AUTO_JIG, BITE_TRIGGERED };
@@ -61,6 +62,7 @@ State state = STANDBY;
 JigPhase phase = J_IDLE;
 int jigSpeed = 5;                 // 1..10, set by knob in AUTO_JIG
 unsigned long phaseStart = 0, motorStoppedAt = 0;
+bool motorEnabled = false;      // coils powered?
 
 // encoder (updated in interrupts)
 volatile long encRaw = 0;
@@ -100,6 +102,7 @@ void say(const char* msg) {
 void setState(State s) {
   state = s;
   phase = J_IDLE;
+  tapCount = 0; tiltOffRestSince = 0; restCaptured = false;   // no leftover bite state from before
 #if OUTPUT_MODE == 0
   Serial.print("STATE "); Serial.println(STATE_NAME[s]);
 #endif
@@ -124,7 +127,7 @@ long readDetents() {
 float jigMaxSpeed() { return 150 + jigSpeed * 85; }  // 235..1000 half-steps/s
 
 void motorTo(long target, float speed, float accel) {
-  motor.enableOutputs();
+  motor.enableOutputs(); motorEnabled = true;
   motor.setMaxSpeed(speed);
   motor.setAcceleration(accel);
   motor.moveTo(target);
@@ -155,7 +158,12 @@ void updateButton(unsigned long now) {
     btnDown = false;
     if (!longFired && now - btnSince > 30) {        // 30 ms debounce
       if (state == STANDBY || state == MANUAL_DEPTH) {
-        if (waterOk) { motor.setCurrentPosition(0); setState(AUTO_JIG); }
+        if (waterOk) {
+          // the chosen depth becomes home (0), even if the motor is still on its way there;
+          // from STANDBY the motor already is at home or heading to it, so home stays put
+          if (state == MANUAL_DEPTH) motor.setCurrentPosition(motor.currentPosition() - motor.targetPosition());
+          setState(AUTO_JIG);
+        }
         else say("NO_WATER: lower the probe into the water first");
       } else if (state == AUTO_JIG) {
         motorTo(0, 600, 800);
@@ -206,15 +214,20 @@ void updateJig(unsigned long now) {
   bool moving = motor.distanceToGo() != 0;
   if (moving) tapCount = 0;            // flips from different quiet windows never add up
   unsigned long pauseMs = 1200 - jigSpeed * 80;     // 1120..400 ms
+  // a pause never ends in the middle of a possible bite, so short pauses at high speed still catch it
+  // (capped, so steady rocking from waves can't hold the jig still forever)
+  bool biteInProgress = tiltOffRestSince != 0 || (tapCount > 0 && now - tapFirstAt <= TAP_WINDOW_MS);
+  unsigned long pauseLen = (phase == J_REST) ? pauseMs * 2 : pauseMs;
+  bool pauseOver = now - phaseStart > pauseLen && (!biteInProgress || now - phaseStart > pauseLen + MAX_EXTEND_MS);
   switch (phase) {
     case J_IDLE:  motorTo(JIG_STEPS, jigMaxSpeed() * 0.5, 600); phase = J_LIFT; break;   // slow lift
     case J_LIFT:  if (!moving) { phase = J_PAUSE_TOP; phaseStart = now; restCaptured = false; } break;
     case J_PAUSE_TOP:
-      if (now - phaseStart > pauseMs) { motorTo(0, jigMaxSpeed(), 3000); phase = J_DROP; }      // fast drop
+      if (pauseOver) { motorTo(0, jigMaxSpeed(), 3000); phase = J_DROP; }      // fast drop
       break;
     case J_DROP:  if (!moving) { phase = J_REST; phaseStart = now; restCaptured = false; } break;
     case J_REST:
-      if (now - phaseStart > pauseMs * 2) { phase = J_IDLE; }
+      if (pauseOver) { phase = J_IDLE; }
       break;
   }
 
@@ -303,10 +316,10 @@ void loop() {
   unsigned long now = millis();
   bool wasMoving = motor.distanceToGo() != 0;
   motor.run();                                       // non-blocking: one step at most per call
-  if (wasMoving && motor.distanceToGo() == 0) {
-    motorStoppedAt = now;
-    if (state != AUTO_JIG) motor.disableOutputs();   // cool motor, save battery (gearbox holds position)
-  }
+  if (wasMoving && motor.distanceToGo() == 0) motorStoppedAt = now;
+  // outside AUTO_JIG, power the coils off once the motor is still, even if it never had to move
+  // (cool motor, save battery; the gearbox holds position)
+  if (motorEnabled && state != AUTO_JIG && motor.distanceToGo() == 0) { motor.disableOutputs(); motorEnabled = false; }
 
   updateWater(now);
   updateButton(now);
