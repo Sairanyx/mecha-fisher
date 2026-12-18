@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mecha-Fisher sensors</title>
+<title>Mecha-Fisher winch</title>
 <style>
   :root {
     --surface-0: #f4f4f2; --surface-1: #ffffff; --border: #e2e2de;
@@ -25,8 +25,10 @@
   h1 { font-size: 20px; margin: 0 auto 0 0; }
   button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; cursor: pointer;
            border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
-  button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
-  button:disabled { opacity: .5; cursor: default; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--good); border-color: var(--good); color: #fff; }
+  button.stop { background: var(--critical); border-color: var(--critical); color: #fff; }
+  button.big { font-size: 16px; padding: 10px 18px; font-weight: 600; }
   .conn { font-size: 13px; color: var(--text-secondary); }
   .conn b { color: var(--text-primary); }
   .notice { background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--warn);
@@ -41,7 +43,7 @@
   .good { color: var(--good); } .warn { color: var(--warn); } .crit { color: var(--critical); } .muted { color: var(--text-secondary); }
   .charts { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
   .panel h2 { font-size: 15px; margin: 0 0 2px; }
-  .panel p.hint { font-size: 13px; color: var(--text-secondary); margin: 0 0 8px; }
+  .panel p.hint { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; }
   .chart { position: relative; }
   svg { display: block; width: 100%; height: auto; overflow: visible; }
   svg text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
@@ -53,21 +55,30 @@
   .log { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 260px; overflow: auto; margin: 0; padding: 0; list-style: none; }
   .log li { padding: 3px 0; border-bottom: 1px solid var(--grid); }
   .log .t { color: var(--text-secondary); margin-right: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--grid); }
-  th { color: var(--text-secondary); font-weight: 500; }
-  th:first-child, td:first-child { text-align: left; }
-  .tablewrap { max-height: 260px; overflow: auto; }
+  .log .sent { color: var(--series-1); }
   .checks { font-size: 14px; margin: 0; padding-left: 0; list-style: none; }
   .checks li { padding: 4px 0; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 24px; align-items: start; }
+  .ctl h3 { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; font-weight: 500; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ctl p { font-size: 12.5px; color: var(--text-secondary); margin: 6px 0 0; }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: var(--series-1); }
+  input[type=number] { width: 72px; font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px;
+                       border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 8px 14px; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { background: var(--series-1); color: #fff; font-weight: 600; }
+  .val { font-size: 18px; font-weight: 600; min-width: 90px; text-align: right; font-variant-numeric: tabular-nums; }
+  a { color: var(--series-1); }
+  code { font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Mecha-Fisher sensors</h1>
+    <h1>Mecha-Fisher winch</h1>
     <span class="conn" id="conn">Not connected</span>
-    <button class="primary" id="btnConnect">Connect to Arduino</button>
     <button id="btnDemo" title="Fake data, to try the page without the board">Demo data</button>
   </header>
 
@@ -76,7 +87,7 @@
   <section class="tiles">
     <div class="tile">
       <div class="label">State</div>
-      <div class="value" id="vState" style="font-size:18px;margin-top:10px;overflow-wrap:anywhere">–</div>
+      <div class="value" id="vState" style="font-size:20px;margin-top:10px">–</div>
       <div class="sub" id="vStateSub">waiting for data</div>
     </div>
     <div class="tile">
@@ -90,27 +101,93 @@
       <div class="sub" id="vTiltSub">flips: 0</div>
     </div>
     <div class="tile">
-      <div class="label">Jig speed</div>
-      <div class="value" id="vSpeed">–</div>
-      <div class="sub">1–10</div>
+      <div class="label">Turn rate</div>
+      <div class="value" id="vRate">–</div>
+      <div class="sub">RPM at the spool</div>
     </div>
     <div class="tile">
-      <div class="label">Motor position</div>
+      <div class="label">Line</div>
       <div class="value" id="vPos">–</div>
-      <div class="sub">half-steps (4096 = 1 turn)</div>
+      <div class="sub">spool turns from start</div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-bottom:12px">
+    <h2>Controls</h2>
+    <p class="hint" id="ctlHint">Waiting for the bridge.</p>
+    <div class="controls">
+      <div class="ctl">
+        <h3>Fishing</h3>
+        <div class="row">
+          <button class="go big ctlbtn" data-cmd="ARM" title="Wait for a bite; a bite reels the line in">▶ Arm</button>
+          <button class="ctlbtn" data-cmd="DISARM">Disarm</button>
+        </div>
+        <p><b>Arm</b> only works when the water reads wet. Then a bite reels the line in by itself.</p>
+      </div>
+      <div class="ctl">
+        <h3>Reel in now</h3>
+        <div class="row">
+          <button class="big ctlbtn" data-cmd="PULL">⤒ Pull</button>
+          <button class="stop big ctlbtn" data-cmd="STOP">■ Stop</button>
+        </div>
+        <p><b>Pull</b> reels in without waiting for a bite. <b>Stop</b> halts the motor at once.</p>
+      </div>
+      <div class="ctl">
+        <h3>Turn rate</h3>
+        <div class="row">
+          <input type="range" id="rate" min="2" max="25" step="1" value="14" class="ctlin" aria-label="Turn rate in RPM">
+          <span class="val" id="rateVal">14 RPM</span>
+        </div>
+        <p>This motor manages about <b>15 RPM</b> on 5 V, less with a load. If it turns a bit and then buzzes, it's too fast: lower it.</p>
+      </div>
+      <div class="ctl">
+        <h3>Reel length</h3>
+        <div class="row">
+          <input type="number" id="turns" min="1" max="50" value="10" class="ctlin" aria-label="Spool turns per reel-in"> turns
+          <button class="ctlbtn" id="btnTurns">Set</button>
+        </div>
+        <p id="turnsHint">How far one reel-in goes. A bottle cap takes in about 9 cm per turn.</p>
+      </div>
+      <div class="ctl">
+        <h3>Reel-in direction</h3>
+        <div class="seg" role="group" aria-label="Which way the spool turns to reel in">
+          <button class="ctlbtn" id="dirCW" aria-pressed="false">↻ Clockwise</button>
+          <button class="ctlbtn" id="dirCCW" aria-pressed="false">↺ Anticlockwise</button>
+        </div>
+        <p>Which way the spool turns to take the line <b>in</b>, looking at the motor shaft. Pull, a bite and ▲ use it; ▼ goes the other way.</p>
+      </div>
+      <div class="ctl">
+        <h3>Move the line by hand</h3>
+        <div class="row">
+          <button class="ctlbtn jog" data-turns="-1">▼ out 1 turn</button>
+          <button class="ctlbtn jog" data-turns="-0.25">▼ ¼</button>
+          <button class="ctlbtn jog" data-turns="0.25">▲ ¼</button>
+          <button class="ctlbtn jog" data-turns="1">▲ in 1 turn</button>
+        </div>
+        <p>Only in STANDBY. Use it to lower the bait to the depth you want.</p>
+      </div>
+      <div class="ctl">
+        <h3>Water thresholds</h3>
+        <div class="row">
+          <label>wet above <input type="number" id="won" min="1" max="1023" value="110" class="ctlin"></label>
+          <label>dry below <input type="number" id="woff" min="0" max="1022" value="60" class="ctlin"></label>
+          <button class="ctlbtn" id="btnWater">Set</button>
+        </div>
+        <p><a href="#" id="autoWater">Use the current reading</a>: dip the probe and click.</p>
+      </div>
     </div>
   </section>
 
   <section class="charts">
     <div class="panel">
-      <h2>Water level, last 60 s</h2>
-      <p class="hint">Dip the probe in water: the line should rise above <b>wet 300</b>. Take it out: it should fall below <b>dry 220</b>.</p>
-      <div class="chart" id="chartWater"></div>
+      <h2>Tilt sensor, last 60 s</h2>
+      <p class="hint">A bite is <b>two quick tugs</b> (4 flips within 1 s) or a pull held for <b>1.2 s</b>, while armed.</p>
+      <div class="chart" id="chartTilt"></div>
     </div>
     <div class="panel">
-      <h2>Tilt sensor, last 60 s</h2>
-      <p class="hint">Turn the sensor upside down and back, holding each position for 2 s (the board reports once a second).</p>
-      <div class="chart" id="chartTilt"></div>
+      <h2>Water level, last 60 s</h2>
+      <p class="hint">Above the <b>wet</b> line = probe in water. Below <b>dry</b> = out. Arming needs wet.</p>
+      <div class="chart" id="chartWater"></div>
     </div>
   </section>
 
@@ -122,170 +199,190 @@
     </div>
     <div class="panel">
       <h2>Events</h2>
-      <p class="hint">Everything the board says except the status lines.</p>
+      <p class="hint">Everything the board says except the status lines, and what you sent (→).</p>
       <ul class="log" id="log"></ul>
-    </div>
-    <div class="panel" style="grid-column: 1 / -1">
-      <h2>Readings as a table</h2>
-      <p class="hint">The last 30 status lines, newest first.</p>
-      <div class="tablewrap"><table>
-        <thead><tr><th>time</th><th>state</th><th>water</th><th>wet?</th><th>tilt</th><th>speed</th><th>pos</th></tr></thead>
-        <tbody id="tbl"></tbody>
-      </table></div>
     </div>
   </section>
 </main>
 
 <script>
-// ---- settings that mirror the firmware ----
-const WATER_ON = 300, WATER_OFF = 220, WINDOW_S = 60;
-
-// ---- state ----
-const readings = [];            // {t, state, water, wet, tilt, speed, pos}
-let tiltFlips = 0, lastTilt = null;
-let port = null, reader = null, demoTimer = null;
+let STEPS_PER_TURN = 2048; const WINDOW_S = 60;
+let WATER_ON = 110, WATER_OFF = 60, reelDir = 1;
+const readings = [];
+let tiltFlips = 0, lastTilt = null, demoTimer = null, live = false, events = null;
 const checks = {
-  data:   { text: "Board is talking (status lines arrive)", ok: false },
+  data:   { text: "Board is talking",                         ok: false },
   dry:    { text: "Water sensor reads dry",                   ok: false },
   wet:    { text: "Water sensor reads wet",                   ok: false },
   tilt0:  { text: "Tilt sensor shows 0",                      ok: false },
   tilt1:  { text: "Tilt sensor shows 1",                      ok: false },
-  jig:    { text: "AUTO_JIG started (press with probe wet)",  ok: false },
-  motor:  { text: "Motor moved (position changed)",           ok: false },
-  nowater:{ text: "Water interlock works (NO_WATER seen)",    ok: false },
-  bite:   { text: "Bite detected (BITE seen)",                ok: false },
+  motor:  { text: "Motor moved",                              ok: false },
+  armed:  { text: "Armed (probe wet)",                        ok: false },
+  bite:   { text: "Bite detected (tug the line while armed)", ok: false },
+  landed: { text: "Line reeled in (LANDED)",                  ok: false },
+};
+const STATE_SUB = {
+  STANDBY: "motor off, not fishing",
+  ARMED:   "waiting for a bite",
+  REELING: "reeling the line in!",
+  LANDED:  "fish on! press Stop to finish",
 };
 const $ = id => document.getElementById(id);
 
-// ---- parsing ----
-const STATUS_RE = /status state=(\w+) water=(\d+)\((\w+)\) tilt=(\d) speed=(\d+) pos=(-?\d+)/;
+// ---- parsing the board's lines ----
 function handleLine(line) {
   line = line.trim();
   if (!line) return;
-  const m = line.match(STATUS_RE);
-  if (m) {
-    const r = { t: Date.now(), state: m[1], water: +m[2], wet: m[3] === "wet", tilt: +m[4], speed: +m[5], pos: +m[6] };
+  if (line.startsWith("status ")) {
+    const kv = {};
+    for (const [, k, v, w] of line.matchAll(/(\w+)=(-?\w+)(?:\((\w+)\))?/g)) { kv[k] = v; if (w) kv[k + "_w"] = w; }
+    const r = { t: Date.now(), state: kv.state, water: +kv.water, wet: kv.water_w === "wet", tilt: +kv.tilt,
+                pos: +kv.pos, rpm: +kv.rpm, turns: +kv.turns };
+    if (kv.spt) STEPS_PER_TURN = +kv.spt;
+    if (kv.won) { WATER_ON = +kv.won; WATER_OFF = +kv.woff; sync("won", WATER_ON); sync("woff", WATER_OFF); }
+    if (kv.rpm) { sync("rate", r.rpm); if (document.activeElement !== $("rate")) showRate(r.rpm); }
+    if (kv.turns) sync("turns", r.turns);
+    if (kv.dir) { reelDir = +kv.dir; showDir(); }
     if (lastTilt !== null && r.tilt !== lastTilt) tiltFlips++;
     lastTilt = r.tilt;
     const prev = readings[readings.length - 1];
     readings.push(r);
-    while (readings.length && readings[0].t < Date.now() - 10 * 60e3) readings.shift();
+    while (readings.length && readings[0].t < Date.now() - 5 * 60e3) readings.shift();
     tick("data"); tick(r.wet ? "wet" : "dry"); tick(r.tilt ? "tilt1" : "tilt0");
-    if (r.state === "AUTO_JIG") tick("jig");
+    if (r.state === "ARMED") tick("armed");
+    if (r.state === "LANDED") tick("landed");
     if (prev && prev.pos !== r.pos) tick("motor");
     render();
     return;
   }
-  if (line.startsWith("NO_WATER")) tick("nowater");
   if (line.startsWith("BITE")) tick("bite");
-  if (line === "STATE AUTO_JIG") tick("jig");
+  if (line.startsWith("LANDED")) tick("landed");
   addLog(line);
 }
 function tick(k) { if (!checks[k].ok) { checks[k].ok = true; renderChecks(); } }
 
-// ---- serial ----
-async function connect() {
-  if (!("serial" in navigator)) {
-    showNotice("This browser can't talk to USB serial ports. Open this page in <b>Chrome</b> or <b>Chromium</b> (not Firefox).");
-    return;
-  }
-  stopDemo();
-  try {
-    port = await navigator.serial.requestPort();
-    await port.open({ baudRate: 115200 });
-  } catch (e) {
-    port = null;
-    if (e.name === "NotFoundError") return;   // user closed the picker
-    showNotice("Couldn't open the port: <b>" + e.message + "</b><br>Is the Serial Monitor or <code>fish_alert.py</code> still running? Only one program can use the port. Close it and try again.");
-    return;
-  }
-  hideNotice();
-  setConn(true);
-  addLog("— connected —");
-  readLoop();
-}
-async function readLoop() {
-  const decoder = new TextDecoderStream();
-  const done = port.readable.pipeTo(decoder.writable).catch(() => {});
-  reader = decoder.readable.getReader();
-  let buf = "";
-  try {
-    while (true) {
-      const { value, done: end } = await reader.read();
-      if (end) break;
-      buf += value;
-      let i;
-      while ((i = buf.indexOf("\n")) >= 0) { handleLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+// ---- bridge (laptop/bridge.py holds the USB port and serves this page) ----
+const BRIDGE = location.protocol.startsWith("http");
+function connectBridge() {
+  events = new EventSource("/events");
+  events.onmessage = e => {
+    const d = e.data;
+    if (d.startsWith("#connected")) { hideNotice(); setLive(true); addLog("— connected (" + d.slice(11) + ") —"); }
+    else if (d === "#disconnected") {
+      if (live) addLog("— disconnected —");
+      setLive(false);
+      showNotice("The bridge can't see the Arduino (unplugged, or new code is being uploaded). It reconnects by itself.");
     }
-  } catch (e) {
-    showNotice("Lost the connection to the board (" + e.message + "). Plug it back in and press Connect.");
-  } finally {
-    try { reader.releaseLock(); } catch {}
-    await done;
-    try { await port.close(); } catch {}
-    port = null; reader = null;
-    setConn(false);
-    addLog("— disconnected —");
-  }
+    else if (d.startsWith("#error")) showNotice("The bridge can't open the port: <b>" + d.slice(7) + "</b>. Close the Serial Monitor or any other program using it.");
+    else if (!demoTimer) handleLine(d);
+  };
+  events.onerror = () => {
+    setLive(false);
+    showNotice("Can't reach the bridge. Start it with <code>uv run --with pyserial laptop/bridge.py</code>; this page retries by itself.");
+  };
 }
-async function disconnect() { if (reader) await reader.cancel(); }
-navigator.serial?.addEventListener("disconnect", () => showNotice("The Arduino was unplugged. Plug it back in and press Connect."));
-
-function setConn(on) {
-  $("conn").innerHTML = on ? "<b class='good'>● Connected</b> at 115200 baud" : (demoTimer ? "<b class='warn'>● Demo data</b> (not the real board)" : "Not connected");
-  $("btnConnect").textContent = on ? "Disconnect" : "Connect to Arduino";
-  $("btnConnect").onclick = on ? disconnect : connect;
-  $("btnDemo").disabled = on;
+async function send(cmd) {
+  addLog("→ " + cmd, "sent");
+  if (demoTimer) { demoCommand(cmd); return; }
+  if (!BRIDGE) return;
+  try { const res = await fetch("/cmd", { method: "POST", body: cmd }); if (!res.ok) showNotice("Not sent: " + await res.text()); }
+  catch { showNotice("Not sent: can't reach the bridge."); }
+}
+function setLive(on) {
+  live = on;
+  $("conn").innerHTML = demoTimer ? "<b class='warn'>● Demo data</b> (not the real board)"
+    : on ? "<b class='good'>● Connected</b> via bridge" : "Not connected";
+  const usable = on || !!demoTimer;
+  document.querySelectorAll(".ctlbtn, .ctlin").forEach(el => el.disabled = !usable);
+  $("ctlHint").textContent = demoTimer ? "Demo: commands drive the fake board."
+    : on ? "Commands go straight to the board." : "Waiting for the bridge.";
 }
 
-// ---- demo data (fake board) ----
+// ---- controls ----
+function sync(id, v) { if (document.activeElement !== $(id)) $(id).value = v; }
+function showRate(v) { $("rateVal").textContent = v + " RPM"; $("rateVal").className = "val" + (v > 15 ? " warn" : ""); }
+document.querySelectorAll(".ctlbtn[data-cmd]").forEach(b => b.onclick = () => send(b.dataset.cmd));
+document.querySelectorAll(".jog").forEach(b => b.onclick = () => send("JOG " + Math.round(+b.dataset.turns * reelDir * STEPS_PER_TURN)));
+$("rate").oninput = () => showRate(+$("rate").value);
+$("rate").onchange = () => send("RATE " + $("rate").value);
+$("btnTurns").onclick = () => send("TURNS " + Math.max(1, Math.min(50, Math.round(+$("turns").value))));
+// motor steps vs. what you see: +1 if positive steps turn the shaft clockwise (looking at the shaft)
+const CW_SIGN = 1;
+function showDir() {
+  const cw = reelDir * CW_SIGN > 0;
+  $("dirCW").classList.toggle("on", cw);   $("dirCW").setAttribute("aria-pressed", cw);
+  $("dirCCW").classList.toggle("on", !cw); $("dirCCW").setAttribute("aria-pressed", !cw);
+}
+$("dirCW").onclick = () => send("DIR " + CW_SIGN);
+$("dirCCW").onclick = () => send("DIR " + (-CW_SIGN));
+$("btnWater").onclick = () => {
+  const on = +$("won").value, off = +$("woff").value;
+  if (!(on > off && off >= 0 && on <= 1023)) { showNotice("Water thresholds: <b>wet</b> must be higher than <b>dry</b>, both between 0 and 1023."); return; }
+  hideNotice(); send(`WATER ${on} ${off}`);
+};
+$("autoWater").onclick = ev => {
+  ev.preventDefault();
+  const r = readings[readings.length - 1];
+  if (!r || r.water < 20) { showNotice("Dip the probe in water first: the reading is too low to set a threshold from."); return; }
+  $("won").value = Math.round(r.water * 0.6); $("woff").value = Math.round(r.water * 0.35);
+  $("btnWater").click();
+};
+
+// ---- demo: a fake board that obeys the commands ----
+const demo = { state: "STANDBY", pos: 0, target: 0, rpm: 14, turns: 10, dir: 1, tilt: 0, wet: true, armedAt: 0 };
+function demoCommand(c) {
+  const [k, a] = c.split(" ");
+  const say = l => setTimeout(() => handleLine(l), 50);
+  if (k === "ARM" && demo.state === "STANDBY") { demo.state = "ARMED"; demo.armedAt = Date.now(); say("STATE ARMED"); }
+  else if (k === "DISARM" && demo.state === "ARMED") { demo.state = "STANDBY"; say("STATE STANDBY"); }
+  else if (k === "PULL" && (demo.state === "ARMED" || demo.state === "STANDBY")) demoReel("manual");
+  else if (k === "STOP") { demo.target = demo.pos; demo.state = "STANDBY"; say("STATE STANDBY"); }
+  else if (k === "RATE") { demo.rpm = +a; say("RATE " + a + " RPM"); }
+  else if (k === "TURNS") { demo.turns = +a; say("TURNS " + a); }
+  else if (k === "DIR") { demo.dir = +a; say("DIR " + a); }
+  else if (k === "JOG" && demo.state === "STANDBY") demo.target += +a;
+}
+function demoReel(why) {
+  handleLine(`BITE (${why})`);
+  demo.target = demo.pos + demo.dir * demo.turns * STEPS_PER_TURN; demo.state = "REELING"; handleLine("STATE REELING");
+}
 function startDemo() {
-  if (demoTimer) { stopDemo(); return; }
-  let s = 0, state = "STANDBY", pos = 0;
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Demo data"; setLive(live); addLog("— demo stopped —"); return; }
   demoTimer = setInterval(() => {
-    s++;
-    const wet = (s % 40) > 8 && (s % 40) < 32;
-    const water = wet ? 400 + Math.round(Math.random() * 30) : Math.round(Math.random() * 8);
-    const tilt = (s % 7 < 3) ? 1 : 0;
-    if (s % 40 === 12) { state = "AUTO_JIG"; handleLine("STATE AUTO_JIG"); }
-    if (s % 40 === 25) { handleLine("BITE (double tap)"); state = "BITE_TRIGGERED"; handleLine("STATE BITE_TRIGGERED"); pos = -1024; }
-    if (s % 40 === 32) { handleLine("NO_WATER: auto-jig stopped"); state = "STANDBY"; pos = 0; handleLine("STATE STANDBY"); }
-    if (state === "AUTO_JIG") pos = (s % 4) * 200;
-    handleLine(`status state=${state} water=${water}(${water > WATER_ON ? "wet" : "dry"}) tilt=${tilt} speed=5 pos=${pos}`);
-  }, 1000);
+    const step = demo.rpm * STEPS_PER_TURN / 60 * 0.25;
+    if (demo.pos !== demo.target) demo.pos += Math.sign(demo.target - demo.pos) * Math.min(step, Math.abs(demo.target - demo.pos));
+    else if (demo.state === "REELING") { handleLine("LANDED: line reeled in"); demo.state = "LANDED"; handleLine("STATE LANDED"); }
+    if (demo.state === "ARMED" && Date.now() - demo.armedAt > 6000) demoReel("double tap");
+    demo.tilt = demo.state === "ARMED" && Date.now() - demo.armedAt > 4500 ? (Math.random() < .6 ? 1 - demo.tilt : demo.tilt) : 0;
+    const water = 200 + Math.round(Math.random() * 20);
+    handleLine(`status state=${demo.state} water=${water}(wet) tilt=${demo.tilt} pos=${Math.round(demo.pos)} won=110 woff=60 rpm=${demo.rpm} spt=2048 turns=${demo.turns} dir=${demo.dir}`);
+  }, 250);
   $("btnDemo").textContent = "Stop demo";
-  setConn(false);
-  addLog("— demo data started —");
+  setLive(live);
+  addLog("— demo started: press Arm, it 'bites' after a few seconds —");
 }
-function stopDemo() {
-  if (!demoTimer) return;
-  clearInterval(demoTimer); demoTimer = null;
-  $("btnDemo").textContent = "Demo data";
-  setConn(false);
-  addLog("— demo data stopped —");
-}
+$("btnDemo").onclick = startDemo;
 
 // ---- rendering ----
 function render() {
   const r = readings[readings.length - 1];
   if (!r) return;
   $("vState").textContent = r.state;
-  $("vStateSub").textContent = { STANDBY: "waiting, motor off", MANUAL_DEPTH: "knob moves the line", AUTO_JIG: "jigging, listening for bites", BITE_TRIGGERED: "fish on! hold the button to reset" }[r.state] || "";
+  $("vState").className = "value" + (r.state === "REELING" || r.state === "LANDED" ? " crit" : r.state === "ARMED" ? " good" : "");
+  $("vStateSub").textContent = STATE_SUB[r.state] || "";
   $("vWater").textContent = r.water;
   $("vWaterBadge").className = "badge " + (r.wet ? "good" : "muted");
   $("vWaterBadge").lastElementChild.textContent = r.wet ? "wet: probe in water" : "dry: probe out of water";
   $("vTilt").textContent = r.tilt;
   $("vTiltSub").textContent = "flips: " + tiltFlips;
-  $("vSpeed").textContent = r.speed;
-  $("vPos").textContent = r.pos;
-  drawChart($("chartWater"), "water", { min: 0, max: Math.max(600, ...readings.map(d => d.water)) * 1.05, thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => v });
+  $("vRate").textContent = r.rpm || "–";
+  $("vPos").textContent = (reelDir * r.pos / STEPS_PER_TURN).toFixed(2);
   drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [0, 1], h: 120, fmt: v => v ? "1" : "0" });
-  $("tbl").innerHTML = readings.slice(-30).reverse().map(d =>
-    `<tr><td>${new Date(d.t).toLocaleTimeString()}</td><td>${d.state}</td><td>${d.water}</td><td>${d.wet ? "wet" : "dry"}</td><td>${d.tilt}</td><td>${d.speed}</td><td>${d.pos}</td></tr>`).join("");
+  drawChart($("chartWater"), "water", { min: 0, max: Math.max(300, ...readings.map(d => d.water)) * 1.1,
+    thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => Math.round(v) });
 }
-
 function drawChart(el, key, o) {
-  const W = el.clientWidth || 600, H = o.h || 180, L = 40, R = 64, T = 8, B = 22;
+  const W = el.clientWidth || 600, H = o.h || 160, L = 40, R = 64, T = 8, B = 22;
   const now = Date.now(), t0 = now - WINDOW_S * 1000;
   const pts = readings.filter(d => d.t >= t0 - 1000);
   const x = t => L + (t - t0) / (WINDOW_S * 1000) * (W - L - R);
@@ -294,22 +391,21 @@ function drawChart(el, key, o) {
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${key} over the last ${WINDOW_S} seconds">`;
   for (const v of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${o.fmt(v)}</text>`;
   for (const sec of [60, 45, 30, 15, 0]) s += `<text x="${x(now - sec * 1000)}" y="${H - 4}" text-anchor="middle">${sec ? "-" + sec + " s" : "now"}</text>`;
-  for (const [v, lab] of (o.thresholds || [])) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--text-secondary)" stroke-dasharray="4 4" stroke-width="1"/><text x="${W - R + 6}" y="${y(v) + 4}">${lab}</text>`;
+  for (const [v, lab] of (o.thresholds || [])) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--text-secondary)" stroke-dasharray="4 4"/><text x="${W - R + 6}" y="${y(v) + 4}">${lab}</text>`;
   if (pts.length) {
     let d = "";
     pts.forEach((p, i) => {
       const px = Math.max(L, x(p.t)), py = y(p[key]);
-      if (i === 0) d += `M${px},${py}`;
-      else d += o.step ? `H${px}V${py}` : `L${px},${py}`;
+      d += i === 0 ? `M${px},${py}` : o.step ? `H${px}V${py}` : `L${px},${py}`;
     });
     if (o.step) d += `H${x(now)}`;
     s += `<path d="${d}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     const last = pts[pts.length - 1];
     s += `<circle cx="${o.step ? x(now) : x(last.t)}" cy="${y(last[key])}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
   } else {
-    s += `<text x="${(W - R + L) / 2}" y="${H / 2}" text-anchor="middle">No data yet: press Connect (or Demo data)</text>`;
+    s += `<text x="${(W - R + L) / 2}" y="${H / 2}" text-anchor="middle">No data yet</text>`;
   }
-  s += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--text-secondary)" stroke-width="1" visibility="hidden"/>`;
+  s += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--text-secondary)" visibility="hidden"/>`;
   s += `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg><div class="tip"></div>`;
   el.innerHTML = s;
   const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh");
@@ -322,40 +418,41 @@ function drawChart(el, key, o) {
     const px = x(best.t);
     xh.setAttribute("x1", px); xh.setAttribute("x2", px); xh.setAttribute("visibility", "visible");
     tip.style.display = "block";
-    tip.innerHTML = `<b>${o.fmt(best[key])}</b> · ${Math.round((now - best.t) / 1000)} s ago · ${best.state}`;
+    tip.innerHTML = `<b>${o.fmt(best[key])}</b> · ${((now - best.t) / 1000).toFixed(1)} s ago · ${best.state}`;
     tip.style.left = Math.min(px * bx.width / W + 10, bx.width - tip.offsetWidth) + "px";
     tip.style.top = "4px";
   });
   svg.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
 }
 function niceTicks(min, max) {
-  const step = [100, 200, 250, 500].find(s => (max - min) / s <= 5) || 1000;
+  const step = [50, 100, 200, 250, 500].find(s => (max - min) / s <= 5) || 1000;
   const out = []; for (let v = Math.ceil(min / step) * step; v <= max; v += step) out.push(v); return out;
 }
 function renderChecks() {
   $("checks").innerHTML = Object.values(checks).map(c =>
     `<li class="${c.ok ? "good" : "muted"}">${c.ok ? "✔" : "○"} <span style="color:var(--text-primary)">${c.text}</span></li>`).join("");
 }
-function addLog(line) {
+function addLog(line, cls) {
   const li = document.createElement("li");
   li.innerHTML = `<span class="t">${new Date().toLocaleTimeString()}</span>`;
   li.append(line);
-  if (line.startsWith("BITE")) li.className = "crit";
-  else if (line.startsWith("NO_WATER")) li.className = "warn";
+  li.className = cls || (line.startsWith("BITE") || line.startsWith("LANDED") ? "crit" : line.startsWith("NO_WATER") || line.startsWith("ERR") ? "warn" : "");
   $("log").prepend(li);
   while ($("log").children.length > 200) $("log").lastChild.remove();
 }
 function showNotice(html) { $("notice").innerHTML = html; $("notice").style.display = "block"; }
 function hideNotice() { $("notice").style.display = "none"; }
 
-$("btnDemo").onclick = startDemo;
-setConn(false);
+// ---- start ----
+setLive(false);
 renderChecks();
-render(); drawChart($("chartWater"), "water", { min: 0, max: 600, thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => v });
 drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [0, 1], h: 120, fmt: v => v ? "1" : "0" });
-setInterval(() => { if (readings.length) render(); }, 1000);   // keep the time axis moving
+drawChart($("chartWater"), "water", { min: 0, max: 300, thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => Math.round(v) });
+setInterval(() => { if (readings.length) render(); }, 1000);
 window.addEventListener("resize", render);
-if (location.hash === "#demo") startDemo();   // open sensor_dashboard.html#demo to start with fake data
+if (location.hash === "#demo") startDemo();
+else if (BRIDGE) connectBridge();
+else showNotice("Start the bridge with <code>uv run --with pyserial laptop/bridge.py</code> and open <a href='http://localhost:8000'>http://localhost:8000</a>. Or press <b>Demo data</b> to try the page.");
 </script>
 </body>
 </html>

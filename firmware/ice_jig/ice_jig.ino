@@ -42,7 +42,7 @@ AccelStepper motor(AccelStepper::HALF4WIRE, 8, 10, 9, 11);
 const long  STEPS_PER_REV   = 4096;  // half-steps per output-shaft turn
 int         WATER_ON        = 300;   // analog value meaning "probe is wet" (calibrate!)
 int         WATER_OFF       = 220;   // hysteresis: below this = dry
-const long  JIG_STEPS       = 600;   // how far one jig lifts (~53 deg of spool)
+const long  JIG_STEPS       = 4096;  // how far one jig lifts: 4096 = one full turn (360 deg) of the spool
 const long  HOOKSET_STEPS   = -1024; // rotate BACKWARD 90 deg past home to trip the latch
 const long  MANUAL_PER_CLICK= 128;   // line moved per encoder detent in manual mode
 const int   ENC_DIV         = 4;     // encoder transitions per detent (try 2 if it feels slow)
@@ -61,6 +61,8 @@ const char* STATE_NAME[] = {"STANDBY", "MANUAL_DEPTH", "AUTO_JIG", "BITE_TRIGGER
 State state = STANDBY;
 JigPhase phase = J_IDLE;
 int jigSpeed = 5;                 // 1..10, set by knob in AUTO_JIG
+int turnRate = 1000;              // max motor speed in half-steps/s (100..1500; 1000 ~ 14.6 RPM), set from the laptop.
+                                  // a 28BYJ-48 on 5 V may stall above ~1000: lower it if the motor buzzes
 unsigned long phaseStart = 0, motorStoppedAt = 0;
 bool motorEnabled = false;      // coils powered?
 
@@ -124,11 +126,11 @@ long readDetents() {
   return delta;
 }
 
-float jigMaxSpeed() { return 150 + jigSpeed * 85; }  // 235..1000 half-steps/s
+float jigMaxSpeed() { return turnRate * (0.3f + 0.07f * jigSpeed); }  // speed 1 = 37% .. speed 10 = 100% of the turn rate
 
-void motorTo(long target, float speed, float accel) {
+void motorTo(long target, float speed, float accel, bool capped = true) {
   motor.enableOutputs(); motorEnabled = true;
-  motor.setMaxSpeed(speed);
+  motor.setMaxSpeed(capped ? min(speed, (float)turnRate) : speed);   // turn rate limits every move but the hook-set
   motor.setAcceleration(accel);
   motor.moveTo(target);
 }
@@ -145,31 +147,83 @@ void updateWater(unsigned long now) {
   }
 }
 
+// ---------- actions (used by the button and by laptop commands) ----------
+void startJig() {                    // short press from STANDBY / MANUAL_DEPTH
+  if (state != STANDBY && state != MANUAL_DEPTH) return;
+  if (!waterOk) { say("NO_WATER: lower the probe into the water first"); return; }
+  // the chosen depth becomes home (0), even if the motor is still on its way there;
+  // from STANDBY the motor already is at home or heading to it, so home stays put
+  if (state == MANUAL_DEPTH) motor.setCurrentPosition(motor.currentPosition() - motor.targetPosition());
+  setState(AUTO_JIG);
+}
+void stopJig() {                     // short press during AUTO_JIG
+  if (state != AUTO_JIG) return;
+  motorTo(0, 2000, 3000);
+  setState(STANDBY);
+}
+void resetRig() {                    // long press, from anywhere
+  motorTo(0, 2000, 3000);              // return to home so the latch can be re-cocked
+  setState(STANDBY);
+}
+void setSpeed(int s) {
+  jigSpeed = constrain(s, 1, 10);
+#if OUTPUT_MODE == 0
+  Serial.print("SPEED "); Serial.println(jigSpeed);
+#endif
+}
+void jog(long steps) {               // same as turning the knob in STANDBY / MANUAL_DEPTH
+  if (state != STANDBY && state != MANUAL_DEPTH) { say("ERR jog only works when not jigging"); return; }
+  if (state == STANDBY) setState(MANUAL_DEPTH);
+  motorTo(motor.targetPosition() + steps, 2000, 3000);
+}
+
 // ---------- button: short vs long press ----------
 void updateButton(unsigned long now) {
   bool down = digitalRead(PIN_ENC_SW) == LOW;
   if (down && !btnDown) { btnDown = true; btnSince = now; longFired = false; }
   if (down && btnDown && !longFired && now - btnSince > LONG_PRESS_MS) {
     longFired = true;
-    motorTo(0, 600, 800);            // return to home so the latch can be re-cocked
-    setState(STANDBY);
+    resetRig();
   }
   if (!down && btnDown) {
     btnDown = false;
     if (!longFired && now - btnSince > 30) {        // 30 ms debounce
-      if (state == STANDBY || state == MANUAL_DEPTH) {
-        if (waterOk) {
-          // the chosen depth becomes home (0), even if the motor is still on its way there;
-          // from STANDBY the motor already is at home or heading to it, so home stays put
-          if (state == MANUAL_DEPTH) motor.setCurrentPosition(motor.currentPosition() - motor.targetPosition());
-          setState(AUTO_JIG);
-        }
-        else say("NO_WATER: lower the probe into the water first");
-      } else if (state == AUTO_JIG) {
-        motorTo(0, 600, 800);
-        setState(STANDBY);
-      }
+      if (state == AUTO_JIG) stopJig(); else startJig();
     }
+  }
+}
+
+// ---------- laptop commands (one per line, from the dashboard or the Serial Monitor) ----------
+//   START  STOP  RESET  SPEED <1-10>  RATE <100-1000 half-steps/s>  JOG <half-steps>  WATER <on> <off>
+void handleCommand(char* c) {
+  long a = 0, b = 0;
+  if      (!strcmp(c, "START")) startJig();
+  else if (!strcmp(c, "STOP"))  stopJig();
+  else if (!strcmp(c, "RESET")) resetRig();
+  else if (sscanf(c, "SPEED %ld", &a) == 1) setSpeed((int)a);
+  else if (sscanf(c, "RATE %ld", &a) == 1) {
+    turnRate = constrain(a, 100L, 1500L);
+    if (motor.distanceToGo() != 0 && state != BITE_TRIGGERED) motor.setMaxSpeed(min(motor.maxSpeed(), (float)turnRate));
+#if OUTPUT_MODE == 0
+    Serial.print("RATE "); Serial.println(turnRate);
+#endif
+  }
+  else if (sscanf(c, "JOG %ld", &a) == 1)   jog(constrain(a, -4096L, 4096L));
+  else if (sscanf(c, "WATER %ld %ld", &a, &b) == 2 && a > b && b >= 0 && a <= 1023) {
+    WATER_ON = a; WATER_OFF = b;
+#if OUTPUT_MODE == 0
+    Serial.print("WATER thresholds on="); Serial.print(WATER_ON); Serial.print(" off="); Serial.println(WATER_OFF);
+#endif
+  }
+  else say("ERR unknown command (try START, STOP, RESET, SPEED 5, RATE 500, JOG 128, WATER 300 220)");
+}
+void updateSerial() {
+  static char line[32]; static uint8_t n = 0;
+  while (Serial.available()) {
+    char ch = Serial.read();
+    if (ch == '\r') continue;
+    if (ch == '\n') { line[n] = 0; if (n) handleCommand(line); n = 0; }
+    else if (n < sizeof(line) - 1) line[n++] = toupper(ch);
   }
 }
 
@@ -206,7 +260,7 @@ void fireBite(const char* why) {
   Serial.print("BITE ("); Serial.print(why); Serial.println(")");
 #endif
   setState(BITE_TRIGGERED);
-  motorTo(HOOKSET_STEPS, 1000, 4000);  // fast backward swing trips the latch
+  motorTo(HOOKSET_STEPS, 1200, 5000, false);  // fast backward swing trips the latch
 }
 
 // ---------- auto jig: lift, pause, drop, rest ----------
@@ -220,7 +274,7 @@ void updateJig(unsigned long now) {
   unsigned long pauseLen = (phase == J_REST) ? pauseMs * 2 : pauseMs;
   bool pauseOver = now - phaseStart > pauseLen && (!biteInProgress || now - phaseStart > pauseLen + MAX_EXTEND_MS);
   switch (phase) {
-    case J_IDLE:  motorTo(JIG_STEPS, jigMaxSpeed() * 0.5, 600); phase = J_LIFT; break;   // slow lift
+    case J_IDLE:  motorTo(JIG_STEPS, jigMaxSpeed(), 3000); phase = J_LIFT; break;        // lift
     case J_LIFT:  if (!moving) { phase = J_PAUSE_TOP; phaseStart = now; restCaptured = false; } break;
     case J_PAUSE_TOP:
       if (pauseOver) { motorTo(0, jigMaxSpeed(), 3000); phase = J_DROP; }      // fast drop
@@ -242,7 +296,7 @@ void updateJig(unsigned long now) {
 
   if (!waterOk) {                     // safety interlock: probe out of water
     say("NO_WATER: auto-jig stopped");
-    motorTo(0, 600, 800);
+    motorTo(0, 2000, 3000);
     setState(STANDBY);
   }
 }
@@ -323,18 +377,16 @@ void loop() {
 
   updateWater(now);
   updateButton(now);
+  updateSerial();
   updateTilt(now);
 
   long turn = readDetents();
   if (turn) {
     if (state == STANDBY || state == MANUAL_DEPTH) {
       if (state == STANDBY) setState(MANUAL_DEPTH);
-      motorTo(motor.targetPosition() + turn * MANUAL_PER_CLICK, 700, 1500);
+      motorTo(motor.targetPosition() + turn * MANUAL_PER_CLICK, 2000, 3000);
     } else if (state == AUTO_JIG) {
-      jigSpeed = constrain(jigSpeed + (int)turn, 1, 10);
-#if OUTPUT_MODE == 0
-      Serial.print("SPEED "); Serial.println(jigSpeed);
-#endif
+      setSpeed(jigSpeed + (int)turn);
     }
   }
 
@@ -366,7 +418,9 @@ void loop() {
     Serial.print(" water="); Serial.print(waterLevel); Serial.print(waterOk ? "(wet)" : "(dry)");
     Serial.print(" tilt="); Serial.print(tiltState);
     Serial.print(" speed="); Serial.print(jigSpeed);
-    Serial.print(" pos="); Serial.println(motor.currentPosition());
+    Serial.print(" pos="); Serial.print(motor.currentPosition());
+    Serial.print(" won="); Serial.print(WATER_ON); Serial.print(" woff="); Serial.print(WATER_OFF);
+    Serial.print(" rate="); Serial.println(turnRate);
   }
 #endif
 }

@@ -29,11 +29,14 @@ mecha-fisher/
 │   ├── 3-build-and-demo.md   ← Person 3 step by step
 │   └── img/                  ← wiring, rig, hook-set, bite-logic and LED diagrams
 ├── firmware/
-│   └── ice_jig/
-│       └── ice_jig.ino       ← Arduino sketch (Stage 1, plus Stage 2 hooks)
+│   ├── ice_jig/
+│   │   └── ice_jig.ino       ← old jigging sketch (Stage 1, plus Stage 2 hooks)
+│   └── ice_winch/
+│       └── ice_winch.ino     ← current: line hangs still, a bite reels it in as fast as possible
 ├── laptop/
 │   ├── fish_alert.py         ← optional: laptop says "Fish on!" when the board reports a bite
-│   └── sensor_dashboard.html ← live sensor view in Chrome (Web Serial), for testing
+│   ├── bridge.py             ← holds the USB port and serves the dashboard on localhost:8000
+│   └── sensor_dashboard.html ← live sensors + controls (start/stop, speed, motor, water thresholds)
 ├── part2/                    ← current plan: trained model + dashboard + motor pull, one guide per person
 └── ml/
     └── README.md             ← Stage 2 for next time: Edge Impulse data collection, training, deployment
@@ -181,8 +184,12 @@ arduino-cli monitor -p /dev/ttyACM0 -c baudrate=115200
 ```
 If the upload fails, **double-tap RESET** (the L LED pulses) and upload again.
 
-Live sensor view: open `laptop/sensor_dashboard.html` in **Chrome or Chromium** (not Firefox), press
-**Connect to Arduino** and pick the port. Add `#demo` to the address to try it without the board.
+Live dashboard for the winch (`firmware/ice_winch`): arm, pull, stop, speed in RPM, reel length, direction, move the line, water thresholds:
+```bash
+uv run --with pyserial laptop/bridge.py      # then open http://localhost:8000 in any browser
+```
+The bridge holds the USB port and reconnects by itself after an upload. (Opening the HTML file directly
+uses Chrome's Web Serial instead, which kept losing the UNO R4 on Linux.) `#demo` on the file shows fake data.
 
 Optional laptop alert, which says "Fish on!" through the laptop speaker (close the Serial Monitor first, because only one program can hold the port):
 ```bash
