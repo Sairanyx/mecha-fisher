@@ -1,0 +1,5 @@
+trials/
+*.db
+*.pkl
+.venv/
+__pycache__/

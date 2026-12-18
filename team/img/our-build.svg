@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <rect width="960" height="640" fill="#ffffff"/>
+  <text x="30" y="36" font-size="22" font-weight="bold" fill="#111">Our build: the Mecha-Fisher fishing hole</text>
+  <text x="30" y="58" fill="#555">Cardboard tower, wooden-spoon rod, tilt sensor, humidity sensor, glass jar of water</text>
+
+  <!-- table -->
+  <rect x="0" y="560" width="960" height="80" fill="#e4c393"/>
+  <path d="M0 560 H960" stroke="#c9a36d" stroke-width="3"/>
+
+  <!-- cardboard tower (front + side face) -->
+  <polygon points="640,250 690,228 690,540 640,562" fill="#a97c48"/>
+  <rect x="440" y="250" width="200" height="312" fill="#c99a62"/>
+  <path d="M470 290 h120 M470 300 h80" stroke="#b5864f" stroke-width="3"/>
+
+  <!-- tray on top -->
+  <polygon points="420,195 660,195 700,178 460,178" fill="#b88a52"/>
+  <rect x="420" y="195" width="240" height="58" fill="#d2a46b"/>
+  <polygon points="660,195 700,178 700,236 660,253" fill="#a97c48"/>
+
+  <!-- Arduino sitting in the tray -->
+  <polygon points="465,192 625,192 650,181 490,181" fill="#1d4f91"/>
+  <rect x="465" y="170" width="160" height="22" rx="3" fill="#1d4f91"/>
+  <text x="545" y="186" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">UNO R4</text>
+  <circle cx="605" cy="178" r="3" fill="#7CFC00"/>
+  <!-- USB cable -->
+  <path d="M470 182 C400 160 380 110 330 130 C290 145 300 230 260 250" stroke="#e8e8e8" stroke-width="6" fill="none"/>
+  <path d="M470 182 C400 160 380 110 330 130 C290 145 300 230 260 250" stroke="#bbb" stroke-width="1" fill="none"/>
+
+  <!-- jumper wires from Arduino -->
+  <g fill="none" stroke-width="3">
+    <path d="M520 172 C540 100 640 90 660 140 C680 190 700 260 720 330" stroke="#2e9e4f"/>
+    <path d="M540 172 C560 110 680 110 690 170 C700 230 735 280 745 330" stroke="#f4b400"/>
+    <path d="M560 172 C590 120 700 130 715 200 C725 250 760 300 770 340" stroke="#e76f51"/>
+    <path d="M500 172 C470 120 600 70 640 120" stroke="#8b5a2b"/>
+    <path d="M580 175 C620 230 520 330 330 352" stroke="#1f4fbf"/>
+    <path d="M590 175 C630 250 560 340 345 357" stroke="#222"/>
+    <path d="M600 175 C650 270 580 345 360 362" stroke="#888"/>
+  </g>
+
+  <!-- breadboard leaning on the side -->
+  <g transform="rotate(-18 790 440)">
+    <rect x="700" y="330" width="200" height="220" rx="8" fill="#222"/>
+    <rect x="712" y="342" width="176" height="196" rx="4" fill="#f6f6f2"/>
+    <path d="M730 350 V530 M870 350 V530" stroke="#d62828" stroke-width="2"/>
+    <path d="M740 350 V530 M860 350 V530" stroke="#1f4fbf" stroke-width="2"/>
+    <g fill="#bbb">
+      <rect x="760" y="360" width="80" height="2"/><rect x="760" y="380" width="80" height="2"/><rect x="760" y="400" width="80" height="2"/>
+      <rect x="760" y="420" width="80" height="2"/><rect x="760" y="440" width="80" height="2"/><rect x="760" y="460" width="80" height="2"/>
+      <rect x="760" y="480" width="80" height="2"/><rect x="760" y="500" width="80" height="2"/><rect x="760" y="520" width="80" height="2"/>
+    </g>
+  </g>
+
+  <!-- glass jar = fishing hole -->
+  <path d="M135 420 C110 420 100 470 120 500 C130 515 140 512 145 505" stroke="#a9c7d6" stroke-width="10" fill="none"/>
+  <path d="M150 395 H330 V545 Q330 560 315 560 H165 Q150 560 150 545 Z" fill="#eef7fb" stroke="#a9c7d6" stroke-width="4"/>
+  <path d="M154 470 H326 V545 Q326 556 315 556 H165 Q154 556 154 545 Z" fill="#9fd3ec"/>
+  <path d="M150 395 H330" stroke="#a9c7d6" stroke-width="8"/>
+  <path d="M170 410 V540" stroke="#ffffff" stroke-width="5" opacity=".8"/>
+
+  <!-- wooden spoon = rod -->
+  <ellipse cx="560" cy="312" rx="62" ry="26" fill="#c8955a" transform="rotate(-12 560 312)"/>
+  <ellipse cx="560" cy="312" rx="50" ry="18" fill="#b98447" transform="rotate(-12 560 312)"/>
+  <path d="M505 330 L235 412" stroke="#d4a35a" stroke-width="16" stroke-linecap="round"/>
+  <path d="M505 330 L235 412" stroke="#e8c07f" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+  <rect x="420" y="340" width="40" height="22" fill="#cfd8dc" opacity=".8" transform="rotate(-17 440 351)"/>
+  <!-- tilt sensor taped on the spoon -->
+  <g transform="rotate(-17 300 383)">
+    <rect x="280" y="370" width="46" height="26" rx="2" fill="#1d4f91"/>
+    <rect x="286" y="375" width="10" height="10" fill="#2a7fd4"/>
+    <circle cx="318" cy="378" r="3.5" fill="#ff3b30"/>
+    <rect x="276" y="368" width="54" height="30" fill="#cfd8dc" opacity=".35"/>
+  </g>
+
+  <!-- fishing line + hook -->
+  <path d="M238 410 V520" stroke="#333" stroke-width="1.6"/>
+  <path d="M238 520 v10 a6 6 0 0 1 -12 0" stroke="#555" stroke-width="2" fill="none"/>
+
+  <!-- humidity sensor hanging at the jar rim -->
+  <path d="M318 400 V428" stroke="#666" stroke-width="2"/>
+  <rect x="304" y="428" width="28" height="34" rx="3" fill="#2b8fd6"/>
+  <g fill="#155c94"><rect x="309" y="433" width="5" height="5"/><rect x="316" y="433" width="5" height="5"/><rect x="323" y="433" width="5" height="5"/>
+    <rect x="309" y="441" width="5" height="5"/><rect x="316" y="441" width="5" height="5"/><rect x="323" y="441" width="5" height="5"/>
+    <rect x="309" y="449" width="5" height="5"/><rect x="316" y="449" width="5" height="5"/><rect x="323" y="449" width="5" height="5"/></g>
+  <path d="M318 400 C330 380 340 370 360 362" stroke="#2b8fd6" stroke-width="3" fill="none"/>
+
+  <!-- labels -->
+  <g fill="#222">
+    <text x="745" y="110" font-weight="bold">Arduino UNO R4</text>
+    <text x="745" y="129">in a cardboard tray on top</text>
+    <path d="M740 118 L652 176" stroke="#999" stroke-dasharray="4 4"/>
+
+    <text x="30" y="100" font-weight="bold">USB → laptop</text>
+    <text x="30" y="119">power + messages</text>
+    <path d="M130 125 L255 245" stroke="#999" stroke-dasharray="4 4"/>
+
+    <text x="30" y="300" font-weight="bold">Tilt sensor</text>
+    <text x="30" y="319">taped on the spoon:</text>
+    <text x="30" y="338">feels the fish tug</text>
+    <path d="M160 325 L278 380" stroke="#999" stroke-dasharray="4 4"/>
+
+    <text x="370" y="455" font-weight="bold">Wooden spoon = fishing rod</text>
+    <path d="M440 440 L420 365" stroke="#999" stroke-dasharray="4 4"/>
+
+    <text x="370" y="500" font-weight="bold">Humidity sensor</text>
+    <text x="370" y="519">at the jar rim: notices the</text>
+    <text x="370" y="538">wet air above the water</text>
+    <path d="M368 495 L334 455" stroke="#999" stroke-dasharray="4 4"/>
+
+    <text x="30" y="600" font-weight="bold">Glass jar = the fishing hole</text>
+    <text x="30" y="619">line + hook hang into the water</text>
+    <path d="M140 585 L170 545" stroke="#999" stroke-dasharray="4 4"/>
+
+    <text x="745" y="600" font-weight="bold">Breadboard</text>
+    <text x="745" y="619">power rails + sensor wires</text>
+    <path d="M800 585 L800 545" stroke="#999" stroke-dasharray="4 4"/>
+
+    <text x="470" y="600" font-weight="bold">Cardboard tower</text>
+    <path d="M530 585 L540 545" stroke="#999" stroke-dasharray="4 4"/>
+  </g>
+</svg>

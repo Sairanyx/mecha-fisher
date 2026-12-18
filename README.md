@@ -9,6 +9,9 @@ hook-set, flashes the LED and prints `BITE`.
 > **Lost? Start here → [team/README.md](team/README.md).** Each of us has a simple step-by-step guide:
 > [1 Electronics](team/1-electronics.md) · [2 Code](team/2-code.md) · [3 Build & demo](team/3-build-and-demo.md)
 
+> **Part 2 (current plan):** [1 Hardware](part2/1-hardware.md) · [2 Eduard, code](part2/2-eduard-code.md) · [3 Phone and demo](part2/3-demo.md).
+> It uses its own sketch and wiring (the water probe's VCC moves from D7 to 5V), so don't mix it with the `team/` guides.
+
 - **Stage 1** (must work by the decision point): a non-blocking state machine with rule-based bite detection.
 - **Stage 2** (next time, not tonight): an on-device TinyML classifier trained in Edge Impulse.
 
@@ -31,6 +34,7 @@ mecha-fisher/
 ├── laptop/
 │   ├── fish_alert.py         ← optional: laptop says "Fish on!" when the board reports a bite
 │   └── sensor_dashboard.html ← live sensor view in Chrome (Web Serial), for testing
+├── part2/                    ← current plan: trained model + dashboard + motor pull, one guide per person
 └── ml/
     └── README.md             ← Stage 2 for next time: Edge Impulse data collection, training, deployment
 ```
