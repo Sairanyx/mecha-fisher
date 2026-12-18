@@ -29,7 +29,8 @@ mecha-fisher/
 │   └── ice_jig/
 │       └── ice_jig.ino       ← Arduino sketch (Stage 1, plus Stage 2 hooks)
 ├── laptop/
-│   └── fish_alert.py         ← optional: laptop says "Fish on!" when the board reports a bite
+│   ├── fish_alert.py         ← optional: laptop says "Fish on!" when the board reports a bite
+│   └── sensor_dashboard.html ← live sensor view in Chrome (Web Serial), for testing
 └── ml/
     └── README.md             ← Stage 2 for next time: Edge Impulse data collection, training, deployment
 ```
@@ -175,6 +176,9 @@ arduino-cli upload  -b arduino:renesas_uno:minima -p /dev/ttyACM0 firmware/ice_j
 arduino-cli monitor -p /dev/ttyACM0 -c baudrate=115200
 ```
 If the upload fails, **double-tap RESET** (the L LED pulses) and upload again.
+
+Live sensor view: open `laptop/sensor_dashboard.html` in **Chrome or Chromium** (not Firefox), press
+**Connect to Arduino** and pick the port. Add `#demo` to the address to try it without the board.
 
 Optional laptop alert, which says "Fish on!" through the laptop speaker (close the Serial Monitor first, because only one program can hold the port):
 ```bash
