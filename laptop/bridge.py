@@ -29,7 +29,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import serial
 from learn import MODEL, REAL, ROOT, features, parse, train
 
-PAGE = pathlib.Path(__file__).resolve().parent / "sensor_dashboard.html"
+HERE = pathlib.Path(__file__).resolve().parent
+PAGE = HERE / "sensor_dashboard.html"
+FONTS = {f"/fonts/{f.name}": f for f in (HERE / "fonts").glob("*.woff2")}
 WINDOW = 100  # samples per prediction: 2 s at 50 Hz
 PREDICT_EVERY = 12  # samples between predictions
 HITS_NEEDED = 2  # predictions in a row that must be a bite
@@ -280,6 +282,13 @@ class Handler(BaseHTTPRequestHandler):
             body = PAGE.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif self.path in FONTS:
+            body = FONTS[self.path].read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "font/woff2")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
