@@ -16,7 +16,7 @@ Each clip is 2 seconds at 50 Hz: `tilt,flips,moving,water,wet,armed`.
 
 Nine bite clips are excluded because the tilt switch did not react to the tug. With them included, an early model learned water ripples instead of tugs and gave false alarms.
 
-The simulated clips come from [`simulate.py`](../laptop/simulate.py). Ripple size is based on the collected rocking clips; how long wind and waves tip the switch is an assumption.
+The simulated clips come from [`simulate.py`](../laptop/simulate.py). Ripple size is based on the collected rocking clips. How long wind and waves tip the switch is an assumption.
 
 ## Features
 

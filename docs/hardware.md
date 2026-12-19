@@ -6,7 +6,7 @@
 |---|---|
 | Arduino UNO R4 Minima | Reads the sensors, drives the motor, talks to the laptop over USB |
 | Waveshare Tilt Sensor | On the rod tip. Gives 0 or 1, not an angle |
-| Waveshare Liquid Level Sensor | In the foam float. Gives 0–1023 |
+| Waveshare Liquid Level Sensor | In the foam float. Gives 0 to 1023 |
 | 28BYJ-48 stepper motor with ULN2003 driver (Whadda WPI401) | Turns the spool |
 | Fishing rod, spool, foam, cardboard box, bowl of water | Everything else |
 | Optional: rotation sensor with button, LED with a 1 kΩ resistor | Control and status without the laptop |
@@ -67,7 +67,7 @@ Without the model (`bridge.py --rules`) the board decides by itself: 4 flips wit
 | Arm does nothing | The probe is dry, or its thresholds don't fit. Change them in the settings on the dashboard |
 | Tilt never changes | Turn the sensor until a small tug flips it. A loose D5 wire also reads a constant 1 |
 | Tugs show in the chart but nothing reels in | Press **Reset**, then **Arm** |
-| Motor buzzes without turning | Lower the reel speed, then check the order of IN1–IN4 |
+| Motor buzzes without turning | Lower the reel speed, then check the order of IN1 to IN4 |
 
 ```bash
 echo 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="2341", MODE:="0666"' | sudo tee /etc/udev/rules.d/60-arduino-renesas.rules
