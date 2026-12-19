@@ -5,99 +5,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mecha-Fisher</title>
 <style>
+  @font-face { font-family: Geist; src: url(fonts/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
-    --surface-0: #eaf1f6; --surface-1: #ffffff; --surface-2: #f3f7fa; --border: #d5e0e8;
-    --text-primary: #10202c; --text-secondary: #536775; --grid: #e6edf2;
-    --series-1: #2068c4; --good: #0b7a3b; --good-fill: #0b7a3b; --warn: #8f5b00; --critical: #c92a34; --critical-fill: #c92a34;
-    --sky-a: #bcd9ec; --sky-b: #eef6fb; --ice: #ffffff; --ice-edge: #b4cfe0; --water: #2d6f9f; --deep: #12405f; --rod: #2a3b47;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --surface-0: #0b141b; --surface-1: #13202a; --surface-2: #0f1a22; --border: #243542;
-      --text-primary: #e9f1f6; --text-secondary: #9ab0be; --grid: #1e2e3a;
-      --series-1: #55a0f2; --good: #3fc67a; --good-fill: #0b7a3b; --warn: #f2b23c; --critical: #ff7178; --critical-fill: #c92a34;
-      --sky-a: #0c1c2b; --sky-b: #1f4156; --ice: #cfe0ea; --ice-edge: #7fa0b4; --water: #1d567f; --deep: #0a2638; --rod: #d7c6a5;
-    }
+    color-scheme: dark;
+    --bg: #060c11; --stage: #050b10; --card: #0b161d; --line: #1b2d38; --grid: #162630;
+    --text: #f2f9fc; --muted: #8fa9b5; --ice: #8fdcf2; --bite: #ffffff; --good: #8fdcf2; --warn: #d3e6ed;
+    /* names used by the charts */
+    --text-secondary: var(--muted); --series-1: var(--ice); --surface-1: var(--card);
+    --font: Geist, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--surface-0); color: var(--text-primary); line-height: 1.45; }
-  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
-  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  h1 { font-size: 22px; letter-spacing: -.01em; margin: 0 auto 0 0; }
-  h2 { font-size: 15px; margin: 0 0 2px; }
-  button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; cursor: pointer;
-           border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
-  button:hover:not(:disabled) { border-color: var(--series-1); }
-  button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
-  button:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--good-fill); border-color: var(--good-fill); color: #fff; }
-  button.stop { background: var(--critical-fill); border-color: var(--critical-fill); color: #fff; }
-  button.big { font-size: 16px; padding: 11px 20px; font-weight: 600; }
-  button.next { border: 2px solid var(--series-1); }
-  .conn { font-size: 13px; color: var(--text-secondary); }
-  .notice { background: var(--surface-1); border: 1px solid var(--warn); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; display: none; }
-  .panel, .hero, .tiles, details { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; }
-  .panel { padding: 16px 18px; }
-  .hint, .ctl p { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; }
-  .good { color: var(--good); } .warn { color: var(--warn); } .crit { color: var(--critical); } .muted { color: var(--text-secondary); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); }
+  main { max-width: 1240px; margin: 0 auto; padding: 22px 20px 56px; }
+  header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font: 500 24px/1 var(--font); letter-spacing: -.03em; margin: 0 auto 0 0; }
+  h2 { font: 500 24px/1.15 var(--font); letter-spacing: -.02em; margin: 0 0 6px; }
+  h3 { font: 500 16px/1.3 var(--font); margin: 0 0 10px; }
+  .mono, .conn { font: 14px/1.5 var(--font); color: var(--muted); }
+  .mono b, .conn b { color: var(--text); font-weight: 400; }
+  .hint, .ctl p { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+  .good, .conn .good { color: var(--good); } .warn, .conn .warn { color: var(--warn); } .crit { color: var(--bite); } .muted { color: var(--muted); }
 
-  .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); overflow: hidden; margin-bottom: 14px; }
-  .scene { display: block; width: 100%; height: 100%; min-height: 250px; }
-  .now { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
-  .state { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-  .sub { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .meters { display: grid; gap: 7px; }
-  .meter { display: grid; grid-template-columns: 52px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; }
-  .meter span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  .bar { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; border-radius: 0 4px 4px 0; background: var(--series-1); transition: width .2s; }
-  .meter.hit { font-weight: 700; } .meter.hit .bar i { background: var(--critical); }
+  button { font: 500 14px/1 var(--font); padding: 12px 16px; border-radius: 10px; cursor: pointer;
+           border: 1px solid var(--line); background: #10202a; color: var(--text); transition: background .15s; }
+  button:hover:not(:disabled) { background: #1a313e; }
+  button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.big { font-size: 16px; padding: 18px 26px; border-radius: 12px; }
+  button.go { background: #fff; border-color: #fff; color: #06131b; } button.go:hover:not(:disabled) { background: #d5f4fa; }
+  .notice { border: 1px solid var(--warn); border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px; display: none; }
 
-  #float { transition: transform .25s linear; }
-  #floatBob { animation: bob 3.2s ease-in-out infinite; }
-  .bitten #floatBob { animation: tug .22s linear infinite; }
-  @keyframes bob { 50% { transform: translateY(3px); } }
-  @keyframes tug { 25% { transform: translate(-3px, 5px); } 75% { transform: translate(3px, -2px); } }
-  @media (prefers-reduced-motion: reduce) { #floatBob, .bitten #floatBob { animation: none; } .bar i, #float { transition: none; } }
+  .stage { position: relative; background: linear-gradient(#0b1e2a, var(--stage) 75%); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  #lake { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage > *:not(#lake) { position: relative; }
+  .core { display: grid; grid-template-columns: minmax(0, 290px) 1fr minmax(0, 290px); align-items: center; gap: 20px; padding: 28px 28px 4px; }
+  .orbwrap { position: relative; width: min(100%, 400px); aspect-ratio: 1; margin: 0 auto; }
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: turn 60s linear infinite; }
+  .ring text { font: 500 13px var(--font); letter-spacing: .2em; fill: #a9cbd8; }
+  .word { position: absolute; inset: 17%; width: 66%; height: 66%; fill: #cdeffa; filter: drop-shadow(0 0 5px rgba(120, 215, 245, .65)); }
+  .bitten .word { fill: #fff; animation: strike .28s ease-in-out infinite alternate; }
+  @keyframes strike { to { transform: scale(1.06); filter: drop-shadow(0 0 16px #bdf1ff); } }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ring, .bitten .word { animation: none; } }
 
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 14px; }
-  .tile { padding: 14px 18px; } .tile + .tile { border-left: 1px solid var(--border); }
-  .label { font-size: 13px; color: var(--text-secondary); }
-  .value { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
-  .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-
-  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
-  .chart { position: relative; }
+  .card { background: rgba(9, 22, 30, .84); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .card .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .card .top span:first-child { font: 500 17px var(--font); }
+  .value { font: 500 32px/1.1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; } .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .chart { position: relative; margin-top: 12px; }
   .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .chart svg text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
-         border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; display: none; }
+  .chart svg text { font: 12px var(--font); font-variant-numeric: tabular-nums; fill: var(--muted); }
+  .tip { position: absolute; pointer-events: none; background: #132631; border: 1px solid #2b4554; border-radius: 8px; padding: 5px 9px; font-size: 12px; white-space: nowrap; display: none; z-index: 2; }
 
-  details { margin-bottom: 14px; }
-  summary { cursor: pointer; padding: 14px 18px; font-weight: 600; font-size: 15px; border-radius: 14px; }
-  details > div { padding: 2px 18px 18px; }
-  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px 28px; align-items: start; }
-  .ctl h3 { font-size: 14px; margin: 0 0 8px; }
-  .ctl p { margin: 6px 0 0; }
-  input[type=range] { flex: 1; min-width: 120px; accent-color: var(--series-1); }
-  input[type=number] { width: 76px; font: inherit; font-size: 14px; padding: 7px 8px; border-radius: 8px;
-                       border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; } .seg button + button { border-left: 1px solid var(--border); }
-  .seg button.on { background: #2068c4; color: #fff; font-weight: 600; }
-  .val { font-size: 17px; font-weight: 600; min-width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
-  .recsay { font-size: 20px; font-weight: 600; margin: 12px 0 0; min-height: 28px; }
-  .log { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 270px; overflow: auto; margin: 0; padding: 0; list-style: none; }
-  .log li { padding: 4px 0; border-bottom: 1px solid var(--grid); }
-  .log .t { color: var(--text-secondary); margin-right: 8px; } .log .sent { color: var(--series-1); }
-  .checks { font-size: 14px; margin: 0; padding: 0; list-style: none; } .checks li { padding: 3px 0; }
-  a { color: var(--series-1); } code { font-size: 13px; }
-  @media (max-width: 760px) {
-    .hero, .two { grid-template-columns: minmax(0, 1fr); } .scene { height: 220px; min-height: 0; }
-    .tiles { grid-template-columns: 1fr 1fr; } .tile:nth-child(3) { border-left: 0; } .tile:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .action { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; padding: 0 28px 28px; }
+  .state { font: 500 52px/1 var(--font); letter-spacing: -.04em; }
+  .sub { color: var(--muted); font-size: 18px; margin-top: 8px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .seen { margin: 36px 0 14px; }
+  .classes { border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); margin: 0; }
+  .meter { padding: 26px 24px 28px; } .meter + .meter { border-left: 1px solid var(--line); }
+  .meter .pct { font: 500 44px/1.1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #7795a3; transition: color .3s; }
+  .meter.top .pct { color: var(--text); }
+  .meter .name { font: 500 17px var(--font); } .meter .bar { height: 3px; background: var(--grid); margin-top: 14px; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--ice); transition: width .2s; }
+  .meter.hit .pct { color: var(--bite); } .meter.hit i { background: var(--bite); box-shadow: 0 0 14px var(--ice); }
+  .modelnote { padding: 14px 24px; margin: 0 0 40px; }
+
+  .lower { border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); } details:last-child { border-bottom: 0; }
+  summary { cursor: pointer; padding: 18px 0; font: 500 20px var(--font); letter-spacing: -.01em; }
+  details > div { padding: 4px 0 24px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 26px; }
+  .ctl p { margin: 8px 0 0; }
+  input[type=range] { flex: 1; min-width: 110px; accent-color: var(--ice); }
+  input[type=number] { width: 80px; font: 14px var(--font); padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--stage); color: var(--text); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; } .seg button.on { background: #fff; color: #06131b; }
+  .val { font: 14px var(--font); min-width: 62px; text-align: right; }
+  .recsay { font: 500 22px/1.3 var(--font); margin: 16px 0 0; min-height: 29px; }
+  .log { font: 13px/1.5 ui-monospace, monospace; max-height: 330px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+  .log li { padding: 8px 0; border-bottom: 1px solid var(--grid); } .log .t { color: var(--muted); margin-right: 12px; } .log .sent { color: var(--ice); }
+  a { color: var(--ice); } code { font: 13px ui-monospace, monospace; }
+
+  @media (max-width: 1000px) {
+    .core { grid-template-columns: 1fr 1fr; padding-bottom: 24px; } .orbwrap { grid-column: 1 / -1; grid-row: 1; }
+  }
+  @media (max-width: 620px) {
+    main { padding: 16px 16px 40px; } .core { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 24px; } .action { padding-left: 16px; padding-right: 16px; }
+    .state { font-size: 42px; } .action .row { width: 100%; } .action button { flex: 1; padding: 18px 8px; }
+    .classes { grid-template-columns: 1fr 1fr; } .meter { padding: 18px 16px; } .meter:nth-child(3) { border-left: 0; } .meter:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .modelnote { padding-left: 0; padding-right: 0; }
   }
 </style>
 </head>
@@ -111,87 +111,72 @@
 
   <div class="notice" id="notice"></div>
 
-  <section class="hero" id="hero">
-    <svg class="scene" viewBox="0 0 520 320" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The rig: rod, line and float over the ice hole">
-      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-a)"/><stop offset="1" stop-color="var(--sky-b)"/></linearGradient></defs>
-      <rect width="520" height="320" fill="url(#sky)"/>
-      <path d="M0 170 L70 138 L130 160 L215 120 L300 158 L390 128 L520 166 V200 H0Z" fill="var(--ice-edge)" opacity=".45"/>
-      <rect y="188" width="520" height="132" fill="var(--deep)"/>
-      <path d="M0 188 H300 L308 214 H0Z M520 188 H440 L432 214 H520Z" fill="var(--ice)" stroke="var(--ice-edge)" stroke-width="2"/>
-      <path d="M304 201 H436 L432 216 H308Z" fill="var(--water)"/>
-      <rect x="70" y="138" width="96" height="50" rx="4" fill="#b98a55"/><path d="M70 152 H166" stroke="#8f6638" stroke-width="2"/>
-      <rect x="86" y="126" width="44" height="12" rx="2" fill="#1f6f9c"/>
-      <circle cx="150" cy="124" r="14" fill="#8fa3b0"/><circle cx="150" cy="124" r="4" fill="#c9a13b"/>
-      <path d="M44 150 Q210 92 370 62" fill="none" stroke="var(--rod)" stroke-width="5" stroke-linecap="round"/>
-      <rect x="358" y="52" width="24" height="13" rx="3" fill="#1f6f9c"/>
-      <path d="M150 110 L370 64" stroke="var(--text-primary)" stroke-width="1" opacity=".55"/>
-      <line id="line" x1="370" x2="370" y1="66" y2="196" stroke="var(--text-primary)" stroke-width="1.3" opacity=".7"/>
-      <g id="float"><g id="floatBob"><rect x="351" y="194" width="38" height="11" rx="4" fill="#26323a"/><rect x="364" y="203" width="12" height="28" rx="2" fill="#3b8fd0"/></g></g>
-    </svg>
-    <div class="now">
-      <div aria-live="polite"><div class="state" id="vState">–</div><div class="sub" id="vStateSub">waiting for data</div></div>
-      <div class="row">
-        <button class="go big ctlbtn" data-cmd="ARM" title="Wait for a bite; a bite reels the line in">Arm</button>
-        <button class="stop big ctlbtn" data-cmd="STOP">Stop</button>
-        <button class="big ctlbtn" id="btnReset" data-cmd="RESET" title="Clear LANDED and go back to STANDBY">Reset</button>
+  <section class="stage" id="stage">
+    <canvas id="lake" aria-hidden="true"></canvas>
+    <div class="core">
+      <div class="card">
+        <div class="top"><span>Water</span><span class="mono" id="vWaterSub"></span></div>
+        <div class="value" id="vWater">–</div>
+        <div class="chart" id="chartWater"></div>
       </div>
-      <div>
-        <h2>What the model sees</h2>
-        <p class="hint" id="vChanceSub">no model</p>
-        <div class="meters" id="meters"></div>
+      <div class="orbwrap" id="orb" role="img" aria-label="No prediction yet">
+        <svg class="ring" viewBox="0 0 400 400" aria-hidden="true">
+          <path id="ringPath" d="M200 200 m-165 0 a165 165 0 1 1 330 0 a165 165 0 1 1 -330 0" fill="none"/>
+          <text><textPath href="#ringPath" id="ringText" textLength="1030"></textPath></text>
+        </svg>
+        <svg class="word" viewBox="0 0 260 260" aria-hidden="true"><g id="word"></g></svg>
+      </div>
+      <div class="card">
+        <div class="top"><span>Rod tip</span><span class="mono" id="vTiltSub">0 flips</span></div>
+        <div class="value" id="vTilt">–</div>
+        <div class="chart" id="chartTilt"></div>
+      </div>
+    </div>
+
+    <div class="action">
+      <div aria-live="polite"><div class="state" id="vState">Offline</div><div class="sub" id="vStateSub">Waiting for data.</div></div>
+      <div class="row">
+        <button class="big ctlbtn" data-cmd="STOP">Stop</button>
+        <button class="go big ctlbtn" id="btnReset" data-cmd="RESET" hidden>Reset</button>
+        <button class="go big ctlbtn" id="btnArm" data-cmd="ARM">Arm</button>
       </div>
     </div>
   </section>
 
-  <section class="tiles">
-    <div class="tile"><div class="label">Water</div><div class="value" id="vWater">–</div>
-      <div class="badge muted" id="vWaterBadge"><span class="dot"></span><span>no data</span></div></div>
-    <div class="tile"><div class="label">Tilt switch</div><div class="value" id="vTilt">–</div><div class="sub" id="vTiltSub">0 flips</div></div>
-    <div class="tile"><div class="label">Reel speed</div><div class="value" id="vRate">–</div><div class="sub">turns per minute</div></div>
-    <div class="tile"><div class="label">Line reeled in</div><div class="value" id="vPos">–</div><div class="sub">spool turns since start</div></div>
-  </section>
+  <h2 class="seen">What the model sees</h2>
+  <section class="classes" id="meters"></section>
+  <p class="modelnote hint" id="vChanceSub">No prediction yet.</p>
 
-  <section class="two">
-    <div class="panel"><h2>Tilt switch, last 60 s</h2>
-      <p class="hint" id="tiltHint">A bite is <b>two quick tugs</b> (4 flips within 1 s) or a pull held for <b>1.2 s</b>, while armed.</p>
-      <div class="chart" id="chartTilt"></div></div>
-    <div class="panel"><h2>Water level, last 60 s</h2>
-      <p class="hint">Above the <b>wet</b> line the probe is in water. Arming needs wet.</p>
-      <div class="chart" id="chartWater"></div></div>
-  </section>
-
-  <details><summary>Motor and sensor settings</summary><div>
-    <p class="hint" id="ctlHint">Waiting for the bridge.</p>
-    <div class="controls">
-      <div class="ctl"><h3>Reel in now</h3>
-        <div class="row"><button class="ctlbtn" data-cmd="PULL">Pull</button><button class="ctlbtn" data-cmd="DISARM">Disarm</button></div>
-        <p>Pull reels in without waiting for a bite.</p></div>
-      <div class="ctl"><h3>Reel length</h3>
-        <div class="row"><input type="number" id="turns" min="0.25" max="50" step="0.25" value="1.5" class="ctlin" aria-label="Spool turns per reel-in"> turns <button class="ctlbtn" id="btnTurns">Set</button></div>
-        <p>How far one bite reels in.</p></div>
-      <div class="ctl"><h3>Reel speed</h3>
-        <div class="row"><input type="range" id="rate" min="2" max="25" step="1" value="14" class="ctlin" aria-label="Reel speed in RPM"><span class="val" id="rateVal">14 RPM</span></div>
-        <p>The motor manages about 15 RPM on 5 V. If it buzzes, lower it.</p></div>
-      <div class="ctl"><h3>Reel-in direction</h3>
-        <div class="seg" role="group" aria-label="Which way the spool turns to reel in"><button class="ctlbtn" id="dirCW" aria-pressed="false">Clockwise</button><button class="ctlbtn" id="dirCCW" aria-pressed="false">Anticlockwise</button></div>
-        <p>Looking at the motor shaft.</p></div>
-      <div class="ctl"><h3>Move the line by hand</h3>
-        <div class="row"><button class="ctlbtn jog" data-turns="-1">▼ 1 turn</button><button class="ctlbtn jog" data-turns="-0.25">▼ ¼</button><button class="ctlbtn jog" data-turns="0.25">▲ ¼</button><button class="ctlbtn jog" data-turns="1">▲ 1 turn</button></div>
-        <p>Only in STANDBY.</p></div>
-      <div class="ctl"><h3>Water thresholds</h3>
-        <div class="row"><label>wet above <input type="number" id="won" min="1" max="1023" value="110" class="ctlin"></label><label>dry below <input type="number" id="woff" min="0" max="1022" value="60" class="ctlin"></label><button class="ctlbtn" id="btnWater">Set</button></div>
-        <p><a href="#" id="autoWater">Use the current reading</a>: dip the probe and click.</p></div>
-    </div></div></details>
-
-  <details id="modelPanel" hidden><summary>Model results and recording</summary><div>
-    <p class="hint" id="modelSay"></p>
-    <div class="row" id="recBtns"></div>
-    <p class="recsay" id="recSay" aria-live="polite"></p>
-  </div></details>
-
-  <section class="two">
-    <div class="panel"><h2>Events</h2><p class="hint">What the board says, and what you sent (→).</p><ul class="log" id="log"></ul></div>
-    <div class="panel"><h2>Checklist</h2><p class="hint">Ticks itself as each test passes.</p><ul class="checks" id="checks"></ul></div>
+  <section class="lower">
+      <details><summary>Motor and sensor settings</summary><div>
+        <p class="hint">Line reeled in since start: <span id="vPos">–</span> turns.</p>
+        <p class="hint" id="ctlHint">Waiting for the bridge.</p>
+        <div class="controls">
+          <div class="ctl"><h3>Reel in now</h3>
+            <div class="row"><button class="ctlbtn" data-cmd="PULL">Pull</button><button class="ctlbtn" data-cmd="DISARM">Disarm</button></div>
+            <p>Pull does not wait for a bite.</p></div>
+          <div class="ctl"><h3>Reel length</h3>
+            <div class="row"><input type="number" id="turns" min="0.25" max="50" step="0.25" value="1.5" class="ctlin" aria-label="Spool turns per reel-in"> turns <button class="ctlbtn" id="btnTurns">Set</button></div>
+            <p>How far one bite reels in.</p></div>
+          <div class="ctl"><h3>Reel speed</h3>
+            <div class="row"><input type="range" id="rate" min="2" max="25" step="1" value="14" class="ctlin" aria-label="Reel speed in RPM"><span class="val" id="rateVal">14 RPM</span></div>
+            <p>About 15 RPM is the limit on 5 V.</p></div>
+          <div class="ctl"><h3>Reel-in direction</h3>
+            <div class="seg" role="group" aria-label="Which way the spool turns to reel in"><button class="ctlbtn" id="dirCW" aria-pressed="false">Clockwise</button><button class="ctlbtn" id="dirCCW" aria-pressed="false">Anticlockwise</button></div>
+            <p>Looking at the motor shaft.</p></div>
+          <div class="ctl"><h3>Move the line</h3>
+            <div class="row"><button class="ctlbtn jog" data-turns="-1">▼ 1</button><button class="ctlbtn jog" data-turns="-0.25">▼ ¼</button><button class="ctlbtn jog" data-turns="0.25">▲ ¼</button><button class="ctlbtn jog" data-turns="1">▲ 1</button></div>
+            <p>Spool turns. Only in STANDBY.</p></div>
+          <div class="ctl"><h3>Water thresholds</h3>
+            <div class="row"><label>Wet <input type="number" id="won" min="1" max="1023" value="110" class="ctlin"></label><label>Dry <input type="number" id="woff" min="0" max="1022" value="60" class="ctlin"></label><button class="ctlbtn" id="btnWater">Set</button></div>
+            <p><a href="#" id="autoWater">Use the current reading</a> with the probe in water.</p></div>
+        </div></div></details>
+      <details id="modelPanel" hidden><summary>Model results and recording</summary><div>
+        <p class="hint" id="modelSay"></p>
+        <div class="row" id="recBtns"></div>
+        <p class="recsay" id="recSay" aria-live="polite"></p>
+      </div></details>
+      <details><summary>Event log</summary><div><ul class="log" id="log"></ul></div></details>
   </section>
 </main>
 
@@ -199,23 +184,12 @@
 let STEPS_PER_TURN = 2048; const WINDOW_S = 60;
 let WATER_ON = 110, WATER_OFF = 60, reelDir = 1;
 const readings = [];
-let sceneBase = null, fastFlips = false, tiltFlips = 0, lastTilt = null, demoTimer = null, live = false, events = null;
-const checks = {
-  data:   { text: "Board is talking",                         ok: false },
-  dry:    { text: "Water sensor reads dry",                   ok: false },
-  wet:    { text: "Water sensor reads wet",                   ok: false },
-  tilt0:  { text: "Tilt sensor shows 0",                      ok: false },
-  tilt1:  { text: "Tilt sensor shows 1",                      ok: false },
-  motor:  { text: "Motor moved",                              ok: false },
-  armed:  { text: "Armed (probe wet)",                        ok: false },
-  bite:   { text: "Bite detected (tug the line while armed)", ok: false },
-  landed: { text: "Line reeled in (LANDED)",                  ok: false },
-};
-const STATE_SUB = {
-  STANDBY: "Not fishing. Press Arm to start.",
-  ARMED:   "Waiting for a bite.",
-  REELING: "Fish on! Reeling in.",
-  LANDED:  "Reeled in. Press Reset, then Arm.",
+let lastFlip = 0, fastFlips = false, tiltFlips = 0, lastTilt = null, demoTimer = null, live = false, events = null;
+const STATES = {     // what each board state means for the person fishing
+  STANDBY: ["Ready", "Press Arm to start fishing."],
+  ARMED:   ["Fishing", "Waiting for a bite."],
+  REELING: ["Fish on!", "Reeling in."],
+  LANDED:  ["Landed", "Press Reset to fish again."],
 };
 const $ = id => document.getElementById(id);
 
@@ -226,8 +200,7 @@ function handleLine(line) {
   if (line.startsWith("model ")) { renderModel(JSON.parse(line.slice(6))); return; }
   if (line.startsWith("S ")) {                  // a sample with a tilt flip, too short for the 4 Hz status
     const [tilt, flips] = line.slice(2).split(",").map(Number), prev = readings[readings.length - 1];
-    fastFlips = true; tiltFlips += flips; lastTilt = tilt;
-    tick("tilt0"); tick("tilt1");
+    fastFlips = true; tiltFlips += flips; lastTilt = tilt; lastFlip = Date.now();
     if (prev) { if (flips > 1) readings.push({ ...prev, t: Date.now() - 10, tilt: 1 - tilt }); readings.push({ ...prev, t: Date.now(), tilt }); }
     return;
   }
@@ -241,23 +214,16 @@ function handleLine(line) {
     if (kv.rpm) { sync("rate", r.rpm); if (document.activeElement !== $("rate")) showRate(r.rpm); }
     if (kv.turns) sync("turns", r.turns);
     if (kv.dir) { reelDir = +kv.dir; showDir(); }
-    if (!fastFlips && lastTilt !== null && r.tilt !== lastTilt) tiltFlips++;
+    if (!fastFlips && lastTilt !== null && r.tilt !== lastTilt) { tiltFlips++; lastFlip = Date.now(); }
     lastTilt = r.tilt;
     const prev = readings[readings.length - 1];
     readings.push(r);
     while (readings.length && readings[0].t < Date.now() - 5 * 60e3) readings.shift();
-    tick("data"); tick(r.wet ? "wet" : "dry"); tick(r.tilt ? "tilt1" : "tilt0");
-    if (r.state === "ARMED") tick("armed");
-    if (r.state === "LANDED") tick("landed");
-    if (prev && prev.pos !== r.pos) tick("motor");
     render();
     return;
   }
-  if (line.startsWith("BITE")) tick("bite");
-  if (line.startsWith("LANDED")) tick("landed");
   addLog(line);
 }
-function tick(k) { if (!checks[k].ok) { checks[k].ok = true; renderChecks(); } }
 
 // ---- bridge (laptop/bridge.py holds the USB port and serves this page) ----
 const BRIDGE = location.protocol.startsWith("http");
@@ -291,14 +257,143 @@ function setLive(on) {
   $("conn").innerHTML = demoTimer ? "<b class='warn'>● Demo data</b> (not the real board)"
     : on ? "<b class='good'>● Connected</b> via bridge" : "Not connected";
   const usable = on || !!demoTimer;
+  if (!usable) {                                     // never leave an old state on the screen
+    $("vState").textContent = "Offline";
+    $("vStateSub").textContent = "Connect the board over USB.";
+    for (const id of ["vWater", "vTilt"]) $(id).textContent = "–";
+    $("btnReset").hidden = true; $("btnArm").hidden = false;
+    $("stage").classList.remove("bitten");
+    orb.mood = "idle"; showWord("wait"); readings.length = 0;
+  }
   document.querySelectorAll(".ctlbtn, .ctlin").forEach(el => el.disabled = !usable);
   $("ctlHint").textContent = demoTimer ? "Demo: commands drive the fake board."
     : on ? "Commands go straight to the board." : "Waiting for the bridge.";
 }
 
+// ---- the ice hole: spells out the prediction and moves like wind, waves or a bite ----
+const FONT = {   // 5 x 7 dot matrix, one number per row
+  I: [31, 4, 4, 4, 4, 4, 31], D: [30, 17, 17, 17, 17, 17, 30], L: [16, 16, 16, 16, 16, 16, 31], E: [31, 16, 16, 30, 16, 16, 31],
+  W: [17, 17, 17, 21, 21, 21, 10], N: [17, 25, 25, 21, 19, 19, 17], A: [14, 17, 17, 31, 17, 17, 17], V: [17, 17, 17, 17, 17, 10, 4],
+  B: [30, 17, 17, 30, 17, 17, 30], T: [31, 4, 4, 4, 4, 4, 4], R: [30, 17, 17, 30, 20, 18, 17], U: [17, 17, 17, 17, 17, 17, 14],
+};
+const orb = { mood: "idle", level: { idle: 1, wind: 0, wave: 0, bite: 0 }, word: null };
+function showWord(word) {
+  if (orb.word === word) return;
+  orb.word = word;
+  const pitch = 8.2, left = 130 - 11 * pitch, top = 130 - 3 * pitch;
+  $("word").innerHTML = [...word.toUpperCase()].map((c, n) => FONT[c].map((bits, y) => [0, 1, 2, 3, 4].map(x =>
+    bits >> (4 - x) & 1 ? `<circle cx="${left + (n * 6 + x - .5) * pitch}" cy="${top + y * pitch}" r="3.6"/>` : "").join("")).join("")).join("");
+  $("orb").setAttribute("aria-label", "Prediction: " + word);
+  $("ringText").textContent = "MECHA-FISHER  •  MECHA-FISHER  •  MECHA-FISHER  •  ";
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const TAU = Math.PI * 2;
+let seed = 11;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;      // fixed seed: the ice looks the same every time
+const EDGE = Array.from({ length: 44 }, () => .95 + rnd() * .1);         // jagged rim, relative to the hole radius
+const CRACKS = Array.from({ length: 13 }, (_, n) => {                   // cracks running outwards from the rim
+  let a = (n + rnd() * .7) / 13 * TAU, d = 1.04;
+  const line = [[a, d]], branches = [];
+  while (d < 2 + rnd() * 2.2) {
+    a += (rnd() - .5) * .16; d += .16 + rnd() * .3; line.push([a, d]);
+    if (rnd() < .3) branches.push([[a, d], [a + (rnd() - .5) * .5, d + .25 + rnd() * .4]]);
+  }
+  return [line, ...branches];
+});
+const SNOW = Array.from({ length: 70 }, () => ({ x: rnd(), y: rnd(), r: .6 + rnd() * 1.3, v: .012 + rnd() * .022, p: rnd() * TAU }));
+
+function rim(g, radius, scale) {
+  g.beginPath();
+  EDGE.forEach((e, n) => { const a = n / EDGE.length * TAU; g.lineTo(Math.cos(a) * radius * e * scale, Math.sin(a) * radius * e * scale); });
+  g.closePath();
+}
+function drawFish(g, size, wag) {
+  g.beginPath();
+  g.moveTo(size, 0);
+  g.bezierCurveTo(size * .5, -size * .42, -size * .35, -size * .3, -size * .72, wag * size * .1);
+  g.lineTo(-size * 1.18, -size * .3 + wag * size * .3);
+  g.lineTo(-size * 1.02, wag * size * .24);
+  g.lineTo(-size * 1.18, size * .3 + wag * size * .3);
+  g.lineTo(-size * .72, wag * size * .1);
+  g.bezierCurveTo(-size * .35, size * .3, size * .5, size * .42, size, 0);
+  g.fill();
+}
+let swim = 0, lastMs = 0;
+function drawLake(ms) {
+  const c = $("lake"), box = $("stage").getBoundingClientRect(), ball = $("orb").getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  const w = Math.round(box.width * dpr), hgt = Math.round(box.height * dpr);
+  if (c.width !== w || c.height !== hgt) { c.width = w; c.height = hgt; }
+  const g = c.getContext("2d"), t = still.matches ? 0 : ms / 1000, lv = orb.level;
+  const dt = Math.min(.05, (ms - lastMs) / 1000); lastMs = ms;
+  for (const k in lv) lv[k] += ((orb.mood === k ? 1 : 0) - lv[k]) * (still.matches ? 1 : .06);      // blend between moods
+  const R = ball.width * .34;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, box.width, box.height);
+  g.save();
+  g.translate(ball.left - box.left + ball.width / 2, ball.top - box.top + ball.height / 2);
+
+  // cracks in the ice, brighter on a bite
+  g.lineJoin = "round";
+  CRACKS.forEach(crack => crack.forEach((line, n) => {
+    g.beginPath();
+    line.forEach(([a, d]) => g.lineTo(Math.cos(a) * d * R, Math.sin(a) * d * R));
+    g.strokeStyle = `rgba(170,225,243,${(n ? .1 : .17) + lv.bite * .3})`; g.lineWidth = n ? .7 : 1.1; g.stroke();
+  }));
+
+  // frost: dots on the ice that move like the current prediction
+  for (let ring = 0; ring < 17; ring++) {
+    const fade = Math.pow(1 - ring / 17, 1.3) * .8;
+    for (let s = 0; s < 96; s++) {
+      const a = (s + (ring % 2) / 2) / 96 * TAU;
+      const move = lv.idle * 2 * Math.sin(ring * .5 - t) + lv.wave * 9 * Math.sin(a * 3 + ring * .35 - t * 1.8)
+                 + lv.wind * 5 * Math.sin(a * 11 + ring * 1.3 - t * 9) + lv.bite * 9 * Math.sin(ring * .9 - t * 12);
+      const d = R * 1.42 + ring * ball.width * .027 + move;
+      g.fillStyle = `rgba(165,226,245,${fade * (.5 + .4 * Math.sin(a * 2 + ring * .4 + t * .4) + .2 * lv.bite)})`;
+      g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 1.1, 0, 7); g.fill();
+    }
+  }
+
+  // the hole: a pale ice wall around dark water
+  g.save(); g.shadowColor = "rgba(130,220,246,.55)"; g.shadowBlur = 26 + lv.bite * 34;
+  const wall = g.createLinearGradient(0, -R * 1.1, 0, R * 1.1);
+  wall.addColorStop(0, "#5d8ea3"); wall.addColorStop(1, "#e8f9ff");
+  g.fillStyle = wall; rim(g, R, 1.09); g.fill(); g.restore();
+  const water = g.createRadialGradient(0, R * .15, R * .1, 0, 0, R);
+  water.addColorStop(0, "#0f4157"); water.addColorStop(.7, "#072433"); water.addColorStop(1, "#02101a");
+  g.save(); rim(g, R, 1); g.clip(); g.fillStyle = water; g.fillRect(-R * 1.2, -R * 1.2, R * 2.4, R * 2.4);
+
+  // a fish circles below and darts around on a bite
+  swim += dt * (.35 + lv.bite * 3.2 + lv.wave * .15);
+  const path = R * (.62 - lv.bite * .14), fx = Math.cos(swim) * path, fy = Math.sin(swim) * path * .8;
+  g.save(); g.translate(fx, fy); g.rotate(Math.atan2(Math.cos(swim) * .8, -Math.sin(swim)));
+  g.fillStyle = `rgba(150,215,236,${.2 + lv.bite * .25})`; drawFish(g, R * (.3 + lv.bite * .08), Math.sin(t * (4 + lv.bite * 16))); g.restore();
+
+  // ripples: slow when idle, rolling for waves, short and quick for wind, strong on a bite
+  const speed = .16 + lv.wave * .2 + lv.wind * .5 + lv.bite * .9;
+  orb.ripple = ((orb.ripple || 0) + dt * speed) % 1;
+  for (let n = 0; n < 4; n++) {
+    const k = (n + orb.ripple * 4) / 4 % 1;
+    g.beginPath();
+    for (let s = 0; s <= 72; s++) {
+      const a = s / 72 * TAU, d = k * R * 1.05 + lv.wave * 5 * Math.sin(a * 3 + t * 2) + lv.wind * 2.5 * Math.sin(a * 14 + t * 10);
+      g.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    }
+    g.strokeStyle = `rgba(190,238,252,${(1 - k) * (.22 + lv.wave * .15 + lv.bite * .4)})`; g.lineWidth = 1 + lv.bite; g.stroke();
+  }
+  g.restore(); g.restore();
+
+  // snow drifts across, pushed sideways by wind
+  for (const f of SNOW) {
+    f.y = (f.y + dt * f.v) % 1; f.x = (f.x + dt * (.004 + lv.wind * .09)) % 1;
+    g.fillStyle = `rgba(225,246,253,${.16 + f.r * .12})`;
+    g.beginPath(); g.arc(f.x * box.width + Math.sin(t * .6 + f.p) * 8, f.y * box.height, f.r, 0, 7); g.fill();
+  }
+  if (!still.matches) requestAnimationFrame(drawLake);
+}
+
 // ---- trained model and recording (from bridge.py) ----
 const CLASSES = ["idle", "wind", "wave", "bite"];
-$("meters").innerHTML = CLASSES.map(k => `<div class="meter" id="m-${k}"><span>${k}</span><div class="bar"><i></i></div><span>–</span></div>`).join("");
+$("meters").innerHTML = CLASSES.map(k => `<div class="meter" id="m-${k}"><div class="name">${k[0].toUpperCase() + k.slice(1)}</div><div class="pct">–</div><div class="bar"><i></i></div></div>`).join("");
 const MOVES = { idle: "do nothing", bite: "two quick tugs on the line" };
 for (const k of [...Object.keys(MOVES), "undo"]) {
   const b = document.createElement("button");
@@ -313,11 +408,14 @@ function renderModel(m) {
     el.hidden = !!m.probs && p === undefined;
     el.classList.toggle("hit", k === "bite" && (m.bite || p >= m.certainty));
     el.querySelector("i").style.width = (p || 0) * 100 + "%";
-    el.lastChild.textContent = p == null ? "–" : Math.round(p * 100) + "%";
+    el.querySelector(".pct").textContent = p == null ? "–" : Math.round(p * 100) + "%";
   }
-  $("hero").classList.toggle("bitten", m.bite);
-  $("vChanceSub").textContent = !m.on ? "No model: the board's own rule decides." : m.bite ? "Bite!" : m.chance == null ? "Getting ready: it needs 2 still seconds with the probe in water." : "Reels in when a bite is " + Math.round(m.certainty * 100) + "% certain twice in a row.";
-  if (m.on) $("tiltHint").innerHTML = "The <b>trained model</b> decides what is a bite. Two quick tugs show as a burst of flips.";
+  const best = m.bite ? "bite" : m.probs && Object.keys(m.probs).reduce((a, b) => m.probs[b] > m.probs[a] ? b : a);
+  for (const k of CLASSES) $("m-" + k).classList.toggle("top", k === best);
+  $("stage").classList.toggle("bitten", m.bite);
+  orb.mood = best || "idle";
+  showWord(best || (m.on ? "wait" : "rule"));
+  $("vChanceSub").textContent = !m.on ? "No model: the board's own rule decides." : m.chance == null ? "Getting ready: it needs 2 still seconds with the probe in water." : "Reels in when a bite is " + Math.round(m.certainty * 100) + "% certain twice in a row.";
   const i = m.info;
   if (i) {
     const total = k => Object.values(i.confusion[k]).reduce((a, b) => a + b, 0);
@@ -383,6 +481,7 @@ function demoReel(why) {
 }
 function startDemo() {
   if (demoTimer) { clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Demo data"; setLive(live); addLog("— demo stopped —"); return; }
+  hideNotice();
   demoTimer = setInterval(() => {
     const sinceArm = Date.now() - demo.armedAt, biting = demo.state === "REELING" || (demo.state === "ARMED" && sinceArm > 5500);
     const ripple = Math.sin(Date.now() / 4000), wave = Math.max(0, ripple) * .8, wind = Math.max(0, -ripple) * .7;
@@ -406,28 +505,24 @@ $("btnDemo").onclick = startDemo;
 function render() {
   const r = readings[readings.length - 1];
   if (!r) return;
-  $("vState").textContent = r.state;
-  $("vState").className = "state" + (r.state === "REELING" || r.state === "LANDED" ? " crit" : r.state === "ARMED" ? " good" : "");
-  $("btnReset").classList.toggle("next", r.state === "LANDED");
-  $("vStateSub").textContent = STATE_SUB[r.state] || "";
-  $("vWater").textContent = r.water;
-  $("vWaterBadge").className = "badge " + (r.wet ? "good" : "muted");
-  $("vWaterBadge").lastElementChild.textContent = r.wet ? "wet: probe in water" : "dry: probe out of water";
-  $("vTilt").textContent = r.tilt;
-  $("vTiltSub").textContent = tiltFlips + " flips";
-  $("vRate").textContent = r.rpm || "–";
-  // the float rises with the line; the depth when arming is its resting place
-  if (r.state === "ARMED" || sceneBase === null) sceneBase = r.pos;
-  const up = Math.max(-18, Math.min(105, reelDir * (r.pos - sceneBase) / STEPS_PER_TURN * 70));
-  $("float").style.transform = `translateY(${-up}px)`;
-  $("line").setAttribute("y2", 196 - up);
+  const [title, hint] = STATES[r.state] || [r.state, ""], ready = r.state === "STANDBY";
+  $("vState").textContent = title;
+  $("vStateSub").textContent = ready && !r.wet ? "Put the probe in water to start." : hint;
+  $("btnArm").hidden = !ready;                       // one main button at a time; Stop is always there
+  $("btnArm").disabled = !r.wet;
+  $("btnReset").hidden = r.state !== "LANDED";
+  $("vWater").textContent = r.wet ? "In water" : "Dry";
+  $("vWaterSub").textContent = "level " + r.water;
+  const moved = Date.now() - lastFlip < 2000;
+  $("vTilt").textContent = moved ? "Moving" : "Still";
+  $("vTiltSub").textContent = tiltFlips === 1 ? "1 flip" : tiltFlips + " flips";
   $("vPos").textContent = (reelDir * r.pos / STEPS_PER_TURN).toFixed(2);
-  drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [0, 1], h: 120, fmt: v => v ? "1" : "0" });
+  drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [], h: 110, fmt: v => v ? "1" : "0" });
   drawChart($("chartWater"), "water", { min: 0, max: Math.max(300, ...readings.map(d => d.water)) * 1.1,
-    thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => Math.round(v) });
+    h: 110, thresholds: [[WATER_ON, "wet"], [WATER_OFF, "dry"]], fmt: v => Math.round(v) });
 }
 function drawChart(el, key, o) {
-  const W = el.clientWidth || 600, H = o.h || 160, L = 40, R = 64, T = 8, B = 22;
+  const W = el.clientWidth || 600, H = o.h || 160, L = 32, R = 52, T = 8, B = 22;
   const now = Date.now(), t0 = now - WINDOW_S * 1000;
   const pts = readings.filter(d => d.t >= t0 - 1000);
   const x = t => L + (t - t0) / (WINDOW_S * 1000) * (W - L - R);
@@ -435,7 +530,7 @@ function drawChart(el, key, o) {
   const ticks = o.ticks || niceTicks(o.min, o.max);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${key} over the last ${WINDOW_S} seconds">`;
   for (const v of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${o.fmt(v)}</text>`;
-  for (const sec of [60, 45, 30, 15, 0]) s += `<text x="${x(now - sec * 1000)}" y="${H - 4}" text-anchor="middle">${sec ? "-" + sec + " s" : "now"}</text>`;
+  for (const sec of [60, 30, 0]) s += `<text x="${x(now - sec * 1000)}" y="${H - 4}" text-anchor="middle">${sec ? "-" + sec + " s" : "now"}</text>`;
   for (const [v, lab] of (o.thresholds || [])) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--text-secondary)" stroke-dasharray="4 4"/><text x="${W - R + 6}" y="${y(v) + 4}">${lab}</text>`;
   if (pts.length) {
     let d = "";
@@ -473,10 +568,6 @@ function niceTicks(min, max) {
   const step = [50, 100, 200, 250, 500].find(s => (max - min) / s <= 5) || 1000;
   const out = []; for (let v = Math.ceil(min / step) * step; v <= max; v += step) out.push(v); return out;
 }
-function renderChecks() {
-  $("checks").innerHTML = Object.values(checks).map(c =>
-    `<li class="${c.ok ? "good" : "muted"}">${c.ok ? "✔" : "○"} <span style="color:var(--text-primary)">${c.text}</span></li>`).join("");
-}
 function addLog(line, cls) {
   const li = document.createElement("li");
   li.innerHTML = `<span class="t">${new Date().toLocaleTimeString()}</span>`;
@@ -489,10 +580,12 @@ function showNotice(html) { $("notice").innerHTML = html; $("notice").style.disp
 function hideNotice() { $("notice").style.display = "none"; }
 
 // ---- start ----
+showWord("wait");
+requestAnimationFrame(drawLake);
+if (still.matches) setInterval(() => drawLake(0), 500);
 setLive(false);
-renderChecks();
-drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [0, 1], h: 120, fmt: v => v ? "1" : "0" });
-drawChart($("chartWater"), "water", { min: 0, max: 300, thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => Math.round(v) });
+drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [], h: 110, fmt: v => v ? "1" : "0" });
+drawChart($("chartWater"), "water", { min: 0, max: 300, h: 110, thresholds: [[WATER_ON, "wet"], [WATER_OFF, "dry"]], fmt: v => Math.round(v) });
 setInterval(() => { if (readings.length) render(); }, 1000);
 window.addEventListener("resize", render);
 if (location.hash === "#demo") startDemo();
