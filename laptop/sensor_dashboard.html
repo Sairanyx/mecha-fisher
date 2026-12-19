@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mecha-Fisher</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23071822'/><circle cx='4' cy='10' r='1.5' fill='%238fdcf2'/><circle cx='16' cy='10' r='1.5' fill='%23fff'/><circle cx='19' cy='10' r='1.5' fill='%23fff'/><circle cx='4' cy='13' r='1.5' fill='%238fdcf2'/><circle cx='7' cy='13' r='1.5' fill='%238fdcf2'/><circle cx='13' cy='13' r='1.5' fill='%23fff'/><circle cx='16' cy='13' r='1.5' fill='%23fff'/><circle cx='19' cy='13' r='1.5' fill='%23fff'/><circle cx='22' cy='13' r='1.5' fill='%23fff'/><circle cx='25' cy='13' r='1.5' fill='%23fff'/><circle cx='4' cy='16' r='1.5' fill='%238fdcf2'/><circle cx='7' cy='16' r='1.5' fill='%238fdcf2'/><circle cx='10' cy='16' r='1.5' fill='%238fdcf2'/><circle cx='13' cy='16' r='1.5' fill='%23fff'/><circle cx='16' cy='16' r='1.5' fill='%23fff'/><circle cx='19' cy='16' r='1.5' fill='%23fff'/><circle cx='22' cy='16' r='1.5' fill='%23fff'/><circle cx='28' cy='16' r='1.5' fill='%23fff'/><circle cx='4' cy='19' r='1.5' fill='%238fdcf2'/><circle cx='7' cy='19' r='1.5' fill='%238fdcf2'/><circle cx='13' cy='19' r='1.5' fill='%23fff'/><circle cx='16' cy='19' r='1.5' fill='%23fff'/><circle cx='19' cy='19' r='1.5' fill='%23fff'/><circle cx='22' cy='19' r='1.5' fill='%23fff'/><circle cx='25' cy='19' r='1.5' fill='%23fff'/><circle cx='4' cy='22' r='1.5' fill='%238fdcf2'/><circle cx='16' cy='22' r='1.5' fill='%23fff'/><circle cx='19' cy='22' r='1.5' fill='%23fff'/></svg>">
 <style>
   @font-face { font-family: Geist; src: url(fonts/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
   :root {
     color-scheme: dark;
     --bg: #060c11; --stage: #050b10; --card: #0b161d; --line: #1b2d38; --grid: #162630;
     --text: #f2f9fc; --muted: #8fa9b5; --ice: #8fdcf2; --bite: #ffffff; --good: #8fdcf2; --warn: #d3e6ed;
-    /* names used by the charts */
-    --text-secondary: var(--muted); --series-1: var(--ice); --surface-1: var(--card);
     --font: Geist, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); }
   main { max-width: 1240px; margin: 0 auto; padding: 22px 20px 56px; }
   header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
-  h1 { font: 500 24px/1 var(--font); letter-spacing: -.03em; margin: 0 auto 0 0; }
+  h1 { font: 500 24px/1 var(--font); letter-spacing: -.03em; margin: 0 auto 0 0; display: flex; align-items: center; gap: 14px; }
+  .logo { width: 62px; }
   h2 { font: 500 24px/1.15 var(--font); letter-spacing: -.02em; margin: 0 0 6px; }
   h3 { font: 500 16px/1.3 var(--font); margin: 0 0 10px; }
   .mono, .conn { font: 14px/1.5 var(--font); color: var(--muted); }
@@ -39,7 +39,7 @@
   .stage { position: relative; background: linear-gradient(#0b1e2a, var(--stage) 75%); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
   #lake { position: absolute; inset: 0; width: 100%; height: 100%; }
   .stage > *:not(#lake) { position: relative; }
-  .core { display: grid; grid-template-columns: minmax(0, 290px) 1fr minmax(0, 290px); align-items: center; gap: 20px; padding: 28px 28px 4px; }
+  .core { display: grid; grid-template-columns: minmax(0, 290px) 1fr minmax(0, 290px); align-items: center; gap: 20px; padding: 28px; }
   .orbwrap { position: relative; width: min(100%, 400px); aspect-ratio: 1; margin: 0 auto; }
   .ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: turn 60s linear infinite; }
   .ring text { font: 500 13px var(--font); letter-spacing: .2em; fill: #a9cbd8; }
@@ -49,32 +49,35 @@
   @keyframes turn { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .ring, .bitten .word { animation: none; } }
 
-  .card { background: rgba(9, 22, 30, .84); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
-  .card .top { display: flex; justify-content: space-between; align-items: baseline; }
-  .card .top span:first-child { font: 500 17px var(--font); }
-  .value { font: 500 32px/1.1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-top: 6px; }
-  .badge { display: inline-flex; align-items: center; gap: 7px; } .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .chart { position: relative; margin-top: 12px; }
-  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .chart svg text { font: 12px var(--font); font-variant-numeric: tabular-nums; fill: var(--muted); }
-  .tip { position: absolute; pointer-events: none; background: #132631; border: 1px solid #2b4554; border-radius: 8px; padding: 5px 9px; font-size: 12px; white-space: nowrap; display: none; z-index: 2; }
+  .panel { background: rgba(9, 22, 30, .84); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 22px 16px; min-width: 0; }
+  .card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .card p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .value { font: 500 36px/1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chart { position: relative; margin-top: 14px; touch-action: pan-y; }
+  .chart svg { display: block; width: 100%; height: auto; }
+  .chart svg text { font: 14px var(--font); font-variant-numeric: tabular-nums; fill: var(--muted); }
+  .chart svg text.strong { font-weight: 500; fill: var(--text); }
+  .tip { position: absolute; top: 24px; pointer-events: none; background: #132631; border: 1px solid #2b4554; border-radius: 8px; padding: 6px 10px; font-size: 14px; white-space: nowrap; z-index: 2; }
+  .readings { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .readings th, .readings td { text-align: left; font-weight: 400; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--grid); } .readings th { color: var(--muted); }
 
-  .action { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; padding: 0 28px 28px; }
   .state { font: 500 52px/1 var(--font); letter-spacing: -.04em; }
-  .sub { color: var(--muted); font-size: 18px; margin-top: 8px; }
+  .sub { color: var(--muted); font-size: 18px; margin: 10px 0 26px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-  .seen { margin: 36px 0 14px; }
-  .classes { border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); margin: 0; }
-  .meter { padding: 26px 24px 28px; } .meter + .meter { border-left: 1px solid var(--line); }
-  .meter .pct { font: 500 44px/1.1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #7795a3; transition: color .3s; }
-  .meter.top .pct { color: var(--text); }
-  .meter .name { font: 500 17px var(--font); } .meter .bar { height: 3px; background: var(--grid); margin-top: 14px; }
-  .meter i { display: block; height: 100%; width: 0; background: var(--ice); transition: width .2s; }
-  .meter.hit .pct { color: var(--bite); } .meter.hit i { background: var(--bite); box-shadow: 0 0 14px var(--ice); }
-  .modelnote { padding: 14px 24px; margin: 0 0 40px; }
+  .section { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 20px; flex-wrap: wrap; margin: 38px 0 16px; }
+  .section h2, .section p { margin: 0; }
+  .panel h2 { font-size: 18px; letter-spacing: -.01em; margin: 0 0 8px; }
+  .meter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; color: var(--muted); }
+  .meter .name { font-size: 17px; } .meter .pct { font: 500 22px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+  .meter .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--grid); margin-top: 6px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 3px; background: #4f8296; transition: width .2s; }
+  .meter.top { color: var(--text); } .meter.top i { background: var(--ice); } .meter.hit i { background: var(--bite); }
+  .modelnote { margin: 10px 0 0; }
 
-  .lower { border-top: 1px solid var(--line); }
+  .lower { border-top: 1px solid var(--line); margin-top: 38px; }
   details { border-bottom: 1px solid var(--line); } details:last-child { border-bottom: 0; }
   summary { cursor: pointer; padding: 18px 0; font: 500 20px var(--font); letter-spacing: -.01em; }
   details > div { padding: 4px 0 24px; }
@@ -91,20 +94,18 @@
   a { color: var(--ice); } code { font: 13px ui-monospace, monospace; }
 
   @media (max-width: 1000px) {
-    .core { grid-template-columns: 1fr 1fr; padding-bottom: 24px; } .orbwrap { grid-column: 1 / -1; grid-row: 1; }
+    .core { grid-template-columns: 1fr 1fr; align-items: stretch; } .orbwrap { grid-column: 1 / -1; grid-row: 1; }
   }
-  @media (max-width: 620px) {
-    main { padding: 16px 16px 40px; } .core { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 24px; } .action { padding-left: 16px; padding-right: 16px; }
-    .state { font-size: 42px; } .action .row { width: 100%; } .action button { flex: 1; padding: 18px 8px; }
-    .classes { grid-template-columns: 1fr 1fr; } .meter { padding: 18px 16px; } .meter:nth-child(3) { border-left: 0; } .meter:nth-child(n+3) { border-top: 1px solid var(--line); }
-    .modelnote { padding-left: 0; padding-right: 0; }
+  @media (max-width: 760px) {
+    main { padding: 16px 16px 40px; } .core, .charts { grid-template-columns: minmax(0, 1fr); } .core { padding: 16px; }
+    .state { font-size: 42px; } .act button { flex: 1; } .card { padding: 18px 16px 12px; } .value { font-size: 30px; }
   }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Mecha-Fisher</h1>
+    <h1><svg class="logo" viewBox="7 29 81 42" aria-hidden="true"><circle cx="67.0" cy="33.2" r="2.35" fill="#f2f9fc"/><circle cx="72.6" cy="33.2" r="2.35" fill="#f2f9fc"/><circle cx="11.0" cy="38.8" r="2.35" fill="#8fdcf2"/><circle cx="44.6" cy="38.8" r="2.35" fill="#f2f9fc"/><circle cx="50.2" cy="38.8" r="2.35" fill="#f2f9fc"/><circle cx="55.8" cy="38.8" r="2.35" fill="#f2f9fc"/><circle cx="61.4" cy="38.8" r="2.35" fill="#f2f9fc"/><circle cx="67.0" cy="38.8" r="2.35" fill="#f2f9fc"/><circle cx="72.6" cy="38.8" r="2.35" fill="#f2f9fc"/><circle cx="11.0" cy="44.4" r="2.35" fill="#8fdcf2"/><circle cx="16.6" cy="44.4" r="2.35" fill="#8fdcf2"/><circle cx="33.4" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="39.0" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="44.6" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="50.2" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="55.8" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="61.4" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="67.0" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="72.6" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="78.2" cy="44.4" r="2.35" fill="#f2f9fc"/><circle cx="11.0" cy="50.0" r="2.35" fill="#8fdcf2"/><circle cx="16.6" cy="50.0" r="2.35" fill="#8fdcf2"/><circle cx="22.2" cy="50.0" r="2.35" fill="#8fdcf2"/><circle cx="27.8" cy="50.0" r="2.35" fill="#8fdcf2"/><circle cx="33.4" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="39.0" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="44.6" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="50.2" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="55.8" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="61.4" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="67.0" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="78.2" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="83.8" cy="50.0" r="2.35" fill="#f2f9fc"/><circle cx="11.0" cy="55.6" r="2.35" fill="#8fdcf2"/><circle cx="16.6" cy="55.6" r="2.35" fill="#8fdcf2"/><circle cx="33.4" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="39.0" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="44.6" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="50.2" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="55.8" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="61.4" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="67.0" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="72.6" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="78.2" cy="55.6" r="2.35" fill="#f2f9fc"/><circle cx="11.0" cy="61.2" r="2.35" fill="#8fdcf2"/><circle cx="44.6" cy="61.2" r="2.35" fill="#f2f9fc"/><circle cx="50.2" cy="61.2" r="2.35" fill="#f2f9fc"/><circle cx="55.8" cy="61.2" r="2.35" fill="#f2f9fc"/><circle cx="61.4" cy="61.2" r="2.35" fill="#f2f9fc"/><circle cx="67.0" cy="61.2" r="2.35" fill="#f2f9fc"/><circle cx="72.6" cy="61.2" r="2.35" fill="#f2f9fc"/><circle cx="67.0" cy="66.8" r="2.35" fill="#f2f9fc"/><circle cx="72.6" cy="66.8" r="2.35" fill="#f2f9fc"/></svg>Mecha-Fisher</h1>
     <span class="conn" id="conn">Not connected</span>
     <button id="btnDemo" title="Fake data, to try the page without the board">Demo data</button>
   </header>
@@ -114,10 +115,13 @@
   <section class="stage" id="stage">
     <canvas id="lake" aria-hidden="true"></canvas>
     <div class="core">
-      <div class="card">
-        <div class="top"><span>Water</span><span class="mono" id="vWaterSub"></span></div>
-        <div class="value" id="vWater">–</div>
-        <div class="chart" id="chartWater"></div>
+      <div class="panel">
+        <div aria-live="polite"><div class="state" id="vState">Offline</div><div class="sub" id="vStateSub">Waiting for data.</div></div>
+        <div class="row act">
+          <button class="go big ctlbtn" id="btnReset" data-cmd="RESET" hidden>Reset</button>
+          <button class="go big ctlbtn" id="btnArm" data-cmd="ARM">Arm</button>
+          <button class="big ctlbtn" data-cmd="STOP">Stop</button>
+        </div>
       </div>
       <div class="orbwrap" id="orb" role="img" aria-label="No prediction yet">
         <svg class="ring" viewBox="0 0 400 400" aria-hidden="true">
@@ -126,30 +130,36 @@
         </svg>
         <svg class="word" viewBox="0 0 260 260" aria-hidden="true"><g id="word"></g></svg>
       </div>
-      <div class="card">
-        <div class="top"><span>Rod tip</span><span class="mono" id="vTiltSub">0 flips</span></div>
-        <div class="value" id="vTilt">–</div>
-        <div class="chart" id="chartTilt"></div>
-      </div>
-    </div>
-
-    <div class="action">
-      <div aria-live="polite"><div class="state" id="vState">Offline</div><div class="sub" id="vStateSub">Waiting for data.</div></div>
-      <div class="row">
-        <button class="big ctlbtn" data-cmd="STOP">Stop</button>
-        <button class="go big ctlbtn" id="btnReset" data-cmd="RESET" hidden>Reset</button>
-        <button class="go big ctlbtn" id="btnArm" data-cmd="ARM">Arm</button>
+      <div class="panel">
+        <h2>What the model sees</h2>
+        <div id="meters"></div>
+        <p class="modelnote hint" id="vChanceSub">No prediction yet.</p>
       </div>
     </div>
   </section>
 
-  <h2 class="seen">What the model sees</h2>
-  <section class="classes" id="meters"></section>
-  <p class="modelnote hint" id="vChanceSub">No prediction yet.</p>
+  <div class="section"><h2>Live sensors</h2><p class="hint">Last 60 seconds. Vertical lines mark a bite.</p></div>
+  <section class="charts">
+    <div class="card">
+      <div class="top"><div><h2>Water level</h2><p id="vWaterSub">Above the dashed line the probe is in water</p></div><div class="value" id="vWater">-</div></div>
+      <div class="chart" id="chartWater"></div>
+    </div>
+    <div class="card">
+      <div class="top"><div><h2>Rod tip movement</h2><p id="vTiltSub">How often the tilt switch flips</p></div><div class="value" id="vTilt">-</div></div>
+      <div class="chart" id="chartTilt"></div>
+    </div>
+    <div class="card">
+      <div class="top"><div><h2>Line reeled in</h2><p id="vPosSub">Turns of the spool since start</p></div><div class="value" id="vPos">-</div></div>
+      <div class="chart" id="chartLine"></div>
+    </div>
+    <div class="card">
+      <div class="top"><div><h2>Bite chance</h2><p id="vChanceSub">Above the dashed line it reels in</p></div><div class="value" id="vChance">-</div></div>
+      <div class="chart" id="chartChance"></div>
+    </div>
+  </section>
 
   <section class="lower">
       <details><summary>Motor and sensor settings</summary><div>
-        <p class="hint">Line reeled in since start: <span id="vPos">–</span> turns.</p>
         <p class="hint" id="ctlHint">Waiting for the bridge.</p>
         <div class="controls">
           <div class="ctl"><h3>Reel in now</h3>
@@ -176,15 +186,17 @@
         <div class="row" id="recBtns"></div>
         <p class="recsay" id="recSay" aria-live="polite"></p>
       </div></details>
+      <details id="tablePanel"><summary>Readings as a table</summary><div><table class="readings" id="table"></table></div></details>
       <details><summary>Event log</summary><div><ul class="log" id="log"></ul></div></details>
   </section>
 </main>
 
 <script>
 let STEPS_PER_TURN = 2048; const WINDOW_S = 60;
-let WATER_ON = 110, WATER_OFF = 60, reelDir = 1;
-const readings = [];
-let lastFlip = 0, fastFlips = false, tiltFlips = 0, lastTilt = null, demoTimer = null, live = false, events = null;
+let certainty = .9, WATER_ON = 110, WATER_OFF = 60, reelDir = 1;
+const readings = [];                                   // status lines from the board, 4 a second
+const flips = [], chances = [], bites = [];            // tilt flips {t, n}, model output {t, v}, bite times
+let lastFlip = 0, fastFlips = false, lastTilt = null, demoTimer = null, live = false, events = null;
 const STATES = {     // what each board state means for the person fishing
   STANDBY: ["Ready", "Press Arm to start fishing."],
   ARMED:   ["Fishing", "Waiting for a bite."],
@@ -199,9 +211,8 @@ function handleLine(line) {
   if (!line) return;
   if (line.startsWith("model ")) { renderModel(JSON.parse(line.slice(6))); return; }
   if (line.startsWith("S ")) {                  // a sample with a tilt flip, too short for the 4 Hz status
-    const [tilt, flips] = line.slice(2).split(",").map(Number), prev = readings[readings.length - 1];
-    fastFlips = true; tiltFlips += flips; lastTilt = tilt; lastFlip = Date.now();
-    if (prev) { if (flips > 1) readings.push({ ...prev, t: Date.now() - 10, tilt: 1 - tilt }); readings.push({ ...prev, t: Date.now(), tilt }); }
+    const [tilt, n] = line.slice(2).split(",").map(Number);
+    fastFlips = true; lastTilt = tilt; addFlips(n);
     return;
   }
   if (line.startsWith("status ")) {
@@ -214,15 +225,23 @@ function handleLine(line) {
     if (kv.rpm) { sync("rate", r.rpm); if (document.activeElement !== $("rate")) showRate(r.rpm); }
     if (kv.turns) sync("turns", r.turns);
     if (kv.dir) { reelDir = +kv.dir; showDir(); }
-    if (!fastFlips && lastTilt !== null && r.tilt !== lastTilt) { tiltFlips++; lastFlip = Date.now(); }
+    if (!fastFlips && lastTilt !== null && r.tilt !== lastTilt) addFlips(1);
     lastTilt = r.tilt;
-    const prev = readings[readings.length - 1];
     readings.push(r);
-    while (readings.length && readings[0].t < Date.now() - 5 * 60e3) readings.shift();
+    for (const list of [readings, flips, chances]) while (list.length && list[0].t < Date.now() - 2 * WINDOW_S * 1000) list.shift();
     render();
     return;
   }
+  if (line.startsWith("MODEL: bite") || (line.startsWith("BITE (") && line !== "BITE (manual)")) addBite(Date.now());
   addLog(line);
+}
+function addFlips(n) { if (n) { flips.push({ t: Date.now(), n }); lastFlip = Date.now(); } }
+function addBite(t) {                           // the model and the board both report the same bite
+  if (!bites.length || t - bites[bites.length - 1] > 3000) bites.push(t);
+}
+function clearHistory() {                       // demo and real readings never share a chart
+  for (const list of [readings, flips, chances, bites]) list.length = 0;
+  lastTilt = null; lastFlip = 0;
 }
 
 // ---- bridge (laptop/bridge.py holds the USB port and serves this page) ----
@@ -231,9 +250,9 @@ function connectBridge() {
   events = new EventSource("/events");
   events.onmessage = e => {
     const d = e.data;
-    if (d.startsWith("#connected")) { hideNotice(); setLive(true); addLog("— connected (" + d.slice(11) + ") —"); }
+    if (d.startsWith("#connected")) { hideNotice(); setLive(true); addLog("Connected (" + d.slice(11).trim() + ")"); }
     else if (d === "#disconnected") {
-      if (live) addLog("— disconnected —");
+      if (live) addLog("Disconnected");
       setLive(false);
       showNotice("The bridge can't see the Arduino (unplugged, or new code is being uploaded). It reconnects by itself.");
     }
@@ -242,7 +261,7 @@ function connectBridge() {
   };
   events.onerror = () => {
     setLive(false);
-    showNotice("Can't reach the bridge. Start it with <code>.venv/bin/python laptop/bridge.py</code>; this page retries by itself.");
+    showNotice("Can't reach the bridge. Start it with <code>.venv/bin/python laptop/bridge.py</code>. This page retries by itself.");
   };
 }
 async function send(cmd) {
@@ -260,10 +279,9 @@ function setLive(on) {
   if (!usable) {                                     // never leave an old state on the screen
     $("vState").textContent = "Offline";
     $("vStateSub").textContent = "Connect the board over USB.";
-    for (const id of ["vWater", "vTilt"]) $(id).textContent = "–";
     $("btnReset").hidden = true; $("btnArm").hidden = false;
     $("stage").classList.remove("bitten");
-    orb.mood = "idle"; showWord("wait"); readings.length = 0;
+    orb.mood = "idle"; showWord("wait"); clearHistory(); clearModel(); render();
   }
   document.querySelectorAll(".ctlbtn, .ctlin").forEach(el => el.disabled = !usable);
   $("ctlHint").textContent = demoTimer ? "Demo: commands drive the fake board."
@@ -393,7 +411,7 @@ function drawLake(ms) {
 
 // ---- trained model and recording (from bridge.py) ----
 const CLASSES = ["idle", "wind", "wave", "bite"];
-$("meters").innerHTML = CLASSES.map(k => `<div class="meter" id="m-${k}"><div class="name">${k[0].toUpperCase() + k.slice(1)}</div><div class="pct">–</div><div class="bar"><i></i></div></div>`).join("");
+$("meters").innerHTML = CLASSES.map(k => `<div class="meter" id="m-${k}"><div class="name">${k[0].toUpperCase() + k.slice(1)}</div><div class="pct">-</div><div class="bar"><i></i></div></div>`).join("");
 const MOVES = { idle: "do nothing", bite: "two quick tugs on the line" };
 for (const k of [...Object.keys(MOVES), "undo"]) {
   const b = document.createElement("button");
@@ -401,14 +419,24 @@ for (const k of [...Object.keys(MOVES), "undo"]) {
   b.onclick = () => send("REC " + k);
   $("recBtns").append(b);
 }
+function clearModel() {
+  for (const k of CLASSES) {
+    const el = $("m-" + k);
+    el.hidden = false; el.classList.remove("top", "hit");
+    el.querySelector("i").style.width = 0; el.querySelector(".pct").textContent = "-";
+  }
+  $("vChanceSub").textContent = "No prediction yet.";
+}
 function renderModel(m) {
   $("modelPanel").hidden = false;
+  chances.push({ t: Date.now(), v: m.on ? m.chance : null });
+  certainty = m.certainty;
   for (const k of CLASSES) {
     const p = m.probs && m.probs[k], el = $("m-" + k);
     el.hidden = !!m.probs && p === undefined;
     el.classList.toggle("hit", k === "bite" && (m.bite || p >= m.certainty));
     el.querySelector("i").style.width = (p || 0) * 100 + "%";
-    el.querySelector(".pct").textContent = p == null ? "–" : Math.round(p * 100) + "%";
+    el.querySelector(".pct").textContent = p == null ? "-" : Math.round(p * 100) + "%";
   }
   const best = m.bite ? "bite" : m.probs && Object.keys(m.probs).reduce((a, b) => m.probs[b] > m.probs[a] ? b : a);
   for (const k of CLASSES) $("m-" + k).classList.toggle("top", k === best);
@@ -479,93 +507,156 @@ function demoReel(why) {
   handleLine(`BITE (${why})`);
   demo.target = demo.pos + demo.dir * demo.turns * STEPS_PER_TURN; demo.state = "REELING"; handleLine("STATE REELING");
 }
+function demoWeather(t) {                         // calm, then waves, then wind
+  const s = Math.sin(t / 5000);
+  return { wave: Math.max(0, s) * .8, wind: Math.max(0, -s) * .7 };
+}
+function demoWater(t, bite) {
+  return Math.round(205 + (6 + demoWeather(t).wave * 26) * Math.sin(t / 420) + Math.random() * 8 + (bite ? 45 * Math.sin(t / 130) : 0));
+}
+function demoHistory() {                          // the minute before the demo starts, with one bite in it
+  const now = Date.now(), bite = now - 38000, reelMs = demo.turns / demo.rpm * 60e3, from = demo.pos;
+  demo.state = "STANDBY"; demo.pos = demo.target = from + demo.dir * demo.turns * STEPS_PER_TURN;
+  for (let t = now - WINDOW_S * 1000; t < now; t += 250) {
+    const since = t - bite, part = Math.max(0, Math.min(1, since / reelMs)), tug = since > -1500 && since < 500, { wind } = demoWeather(t);
+    readings.push({ t, state: since < 0 ? "ARMED" : part < 1 ? "REELING" : "LANDED", wet: true, tilt: 0, water: demoWater(t, tug || (since > 0 && part < 1)),
+                    pos: from + (demo.pos - from) * part, rpm: demo.rpm, turns: demo.turns });
+    if (tug ? Math.random() < .8 : Math.random() < wind * .25) flips.push({ t, n: tug ? 2 : 1 });
+    chances.push({ t, v: since > -500 && part < 1 ? .97 : .02 + .05 * wind });
+  }
+  addBite(bite);
+}
 function startDemo() {
-  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Demo data"; setLive(live); addLog("— demo stopped —"); return; }
-  hideNotice();
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Demo data"; clearHistory(); clearModel(); setLive(live); addLog("Demo stopped"); return; }
+  hideNotice(); clearHistory(); demoHistory();
   demoTimer = setInterval(() => {
     const sinceArm = Date.now() - demo.armedAt, biting = demo.state === "REELING" || (demo.state === "ARMED" && sinceArm > 5500);
-    const ripple = Math.sin(Date.now() / 4000), wave = Math.max(0, ripple) * .8, wind = Math.max(0, -ripple) * .7;
-    handleLine("model " + JSON.stringify({ on: true, bite: biting, chance: biting ? .97 : .01, certainty: .9, rec: null, clips: {}, info: null,
-      note: "Recording needs the real board.", probs: biting ? { idle: 0, wind: .02, wave: .01, bite: .97 } : { idle: .99 - wave - wind, wind, wave, bite: .01 } }));
+    const weather = demoWeather(Date.now()), { wind, wave } = weather, small = .02 + .05 * wind;
+    handleLine("model " + JSON.stringify({ on: true, bite: biting, chance: biting ? .97 : small, certainty: .9, rec: null, clips: {}, info: null,
+      note: "Recording needs the real board.", probs: biting ? { idle: 0, wind: .02, wave: .01, bite: .97 } : { idle: 1 - wave - wind - small, wind, wave, bite: small } }));
     const step = demo.rpm * STEPS_PER_TURN / 60 * 0.25;
     if (demo.pos !== demo.target) demo.pos += Math.sign(demo.target - demo.pos) * Math.min(step, Math.abs(demo.target - demo.pos));
     else if (demo.state === "REELING") { handleLine("LANDED: line reeled in"); demo.state = "LANDED"; handleLine("STATE LANDED"); }
     if (demo.state === "ARMED" && Date.now() - demo.armedAt > 6000) demoReel("double tap");
-    demo.tilt = demo.state === "ARMED" && Date.now() - demo.armedAt > 4500 ? (Math.random() < .6 ? 1 - demo.tilt : demo.tilt) : 0;
-    const water = 200 + Math.round(Math.random() * 20);
+    const tugging = demo.state === "ARMED" && sinceArm > 4500;
+    if (Math.random() < (tugging ? .8 : wind * .25)) { demo.tilt = 1 - demo.tilt; handleLine(`S ${demo.tilt},${tugging ? 2 : 1},0,0,1,1`); }
+    const water = demoWater(Date.now(), tugging || demo.state === "REELING");
     handleLine(`status state=${demo.state} water=${water}(wet) tilt=${demo.tilt} pos=${Math.round(demo.pos)} won=110 woff=60 rpm=${demo.rpm} spt=2048 turns=${demo.turns} dir=${demo.dir}`);
   }, 250);
   $("btnDemo").textContent = "Stop demo";
   setLive(live);
-  addLog("— demo started: press Arm, it 'bites' after a few seconds —");
+  addLog("Demo started. Press Arm and wait a few seconds for a bite.");
 }
 $("btnDemo").onclick = startDemo;
 
 // ---- rendering ----
+const CHARTS = {
+  water:  { el: "chartWater", name: "Water level", kind: "area", unit: v => Math.round(v),
+            points: () => readings.map(r => ({ t: r.t, v: r.water })), max: top => Math.max(300, top * 1.1),
+            limit: () => WATER_ON },
+  tilt:   { el: "chartTilt", name: "Rod tip movement", kind: "bars", unit: v => v + (v === 1 ? " flip" : " flips"),
+            points: flipsPerSecond, max: top => Math.max(6, top), axis: v => v },
+  line:   { el: "chartLine", name: "Line reeled in", kind: "area", unit: v => v.toFixed(2) + " turns", axis: v => v,
+            points: () => readings.map(r => ({ t: r.t, v: reelDir * r.pos / STEPS_PER_TURN })), max: top => Math.max(3, top * 1.15) },
+  chance: { el: "chartChance", name: "Bite chance", kind: "area", unit: v => Math.round(v * 100) + "%",
+            points: () => chances, max: () => 1, limit: () => certainty },
+};
+let hoverAt = null;                                  // pointer position, 0 (60 s ago) to 1 (now), shared by all charts
+
+function flipsPerSecond() {
+  if (!readings.length) return [];
+  const sums = {}, out = [], end = Math.floor(Date.now() / 1000);
+  for (const f of flips) { const s = Math.floor(f.t / 1000); sums[s] = (sums[s] || 0) + f.n; }
+  for (let s = Math.max(end - WINDOW_S, Math.floor(readings[0].t / 1000)); s <= end; s++) out.push({ t: s * 1000 + 500, v: sums[s] || 0 });
+  return out;
+}
 function render() {
-  const r = readings[readings.length - 1];
-  if (!r) return;
+  for (const key in CHARTS) drawChart(CHARTS[key]);
+  if ($("tablePanel").open) drawTable();
+  const r = readings[readings.length - 1], c = chances[chances.length - 1];
+  $("vChance").textContent = c && c.v !== null ? Math.round(c.v * 100) + "%" : "-";
+  if (!r) { for (const id of ["vWater", "vTilt", "vPos"]) $(id).textContent = "-"; return; }
   const [title, hint] = STATES[r.state] || [r.state, ""], ready = r.state === "STANDBY";
   $("vState").textContent = title;
   $("vStateSub").textContent = ready && !r.wet ? "Put the probe in water to start." : hint;
-  $("btnArm").hidden = !ready;                       // one main button at a time; Stop is always there
+  $("btnArm").hidden = !ready;                       // one main button at a time, Stop is always there
   $("btnArm").disabled = !r.wet;
   $("btnReset").hidden = r.state !== "LANDED";
   $("vWater").textContent = r.wet ? "In water" : "Dry";
-  $("vWaterSub").textContent = "level " + r.water;
-  const moved = Date.now() - lastFlip < 2000;
-  $("vTilt").textContent = moved ? "Moving" : "Still";
-  $("vTiltSub").textContent = tiltFlips === 1 ? "1 flip" : tiltFlips + " flips";
+  $("vTilt").textContent = Date.now() - lastFlip < 2000 ? "Moving" : "Still";
   $("vPos").textContent = (reelDir * r.pos / STEPS_PER_TURN).toFixed(2);
-  drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [], h: 110, fmt: v => v ? "1" : "0" });
-  drawChart($("chartWater"), "water", { min: 0, max: Math.max(300, ...readings.map(d => d.water)) * 1.1,
-    h: 110, thresholds: [[WATER_ON, "wet"], [WATER_OFF, "dry"]], fmt: v => Math.round(v) });
 }
-function drawChart(el, key, o) {
-  const W = el.clientWidth || 600, H = o.h || 160, L = 32, R = 52, T = 8, B = 22;
-  const now = Date.now(), t0 = now - WINDOW_S * 1000;
-  const pts = readings.filter(d => d.t >= t0 - 1000);
-  const x = t => L + (t - t0) / (WINDOW_S * 1000) * (W - L - R);
-  const y = v => T + (1 - (v - o.min) / (o.max - o.min)) * (H - T - B);
-  const ticks = o.ticks || niceTicks(o.min, o.max);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${key} over the last ${WINDOW_S} seconds">`;
-  for (const v of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${o.fmt(v)}</text>`;
-  for (const sec of [60, 30, 0]) s += `<text x="${x(now - sec * 1000)}" y="${H - 4}" text-anchor="middle">${sec ? "-" + sec + " s" : "now"}</text>`;
-  for (const [v, lab] of (o.thresholds || [])) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--text-secondary)" stroke-dasharray="4 4"/><text x="${W - R + 6}" y="${y(v) + 4}">${lab}</text>`;
-  if (pts.length) {
-    let d = "";
-    pts.forEach((p, i) => {
-      const px = Math.max(L, x(p.t)), py = y(p[key]);
-      d += i === 0 ? `M${px},${py}` : o.step ? `H${px}V${py}` : `L${px},${py}`;
-    });
-    if (o.step) d += `H${x(now)}`;
-    s += `<path d="${d}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    const last = pts[pts.length - 1];
-    s += `<circle cx="${o.step ? x(now) : x(last.t)}" cy="${y(last[key])}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
-  } else {
-    s += `<text x="${(W - R + L) / 2}" y="${H / 2}" text-anchor="middle">No data yet</text>`;
+function drawTable() {                               // the same four readings, every 5 seconds
+  const now = Date.now(), at = (list, t) => list.filter(d => d.t <= t).pop();
+  let rows = "<tr><th>Time</th><th>Water level</th><th>Flips in 5 s</th><th>Line (turns)</th><th>Bite chance</th></tr>";
+  for (let ago = 0; ago < WINDOW_S; ago += 5) {
+    const t = now - ago * 1000, r = at(readings, t), c = at(chances, t);
+    if (!r) break;
+    const n = flips.filter(f => f.t <= t && f.t > t - 5000).reduce((a, f) => a + f.n, 0);
+    rows += `<tr><td>${ago ? ago + " s ago" : "now"}</td><td>${r.water}</td><td>${n}</td><td>${(reelDir * r.pos / STEPS_PER_TURN).toFixed(2)}</td><td>${c && c.v !== null ? Math.round(c.v * 100) + "%" : "-"}</td></tr>`;
   }
-  s += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--text-secondary)" visibility="hidden"/>`;
-  s += `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg><div class="tip"></div>`;
-  el.innerHTML = s;
-  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh");
-  svg.addEventListener("mousemove", ev => {
-    if (!pts.length) return;
-    const bx = svg.getBoundingClientRect(), mx = (ev.clientX - bx.left) * W / bx.width;
-    const tm = t0 + (mx - L) / (W - L - R) * WINDOW_S * 1000;
-    let best = pts[0];
-    for (const p of pts) if (Math.abs(p.t - tm) < Math.abs(best.t - tm)) best = p;
-    const px = x(best.t);
-    xh.setAttribute("x1", px); xh.setAttribute("x2", px); xh.setAttribute("visibility", "visible");
-    tip.style.display = "block";
-    tip.innerHTML = `<b>${o.fmt(best[key])}</b> · ${((now - best.t) / 1000).toFixed(1)} s ago · ${best.state}`;
-    tip.style.left = Math.min(px * bx.width / W + 10, bx.width - tip.offsetWidth) + "px";
-    tip.style.top = "4px";
-  });
-  svg.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
+  $("table").innerHTML = rows;
+}
+function drawChart(o) {
+  const el = $(o.el), W = el.clientWidth || 560, H = 250, L = 46, R = 14, T = 24, B = 30;
+  const now = Date.now(), t0 = now - WINDOW_S * 1000, pts = o.points().filter(d => d.t >= t0);
+  const known = pts.filter(d => d.v !== null), values = known.map(d => d.v);
+  const top = o.max(Math.max(0, ...values)), low = Math.min(0, ...values);
+  const x = t => L + (t - t0) / (WINDOW_S * 1000) * (W - L - R), y = v => T + (top - v) / (top - low) * (H - T - B);
+  const last = known[known.length - 1];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.name}, last ${WINDOW_S} seconds, now ${last ? o.unit(last.v) : "no data"}">`;
+  for (const v of niceTicks(low, top)) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 10}" y="${y(v) + 5}" text-anchor="end">${(o.axis || o.unit)(v)}</text>`;
+  for (const sec of [60, 40, 20, 0]) s += `<text x="${x(now - sec * 1000)}" y="${H - 6}" text-anchor="${sec === 60 ? "start" : sec ? "middle" : "end"}">${sec ? sec + (W < 420 ? " s" : " s ago") : "now"}</text>`;
+
+  if (o.kind === "bars") {
+    const w = Math.max(3, (W - L - R) / WINDOW_S - 2), base = y(0);
+    for (const p of known) if (p.v) {
+      const left = Math.max(L, x(p.t) - w / 2), right = Math.min(W - R, x(p.t) + w / 2), r = Math.min(3, (right - left) / 2);
+      if (right > left) s += `<path d="M${left},${base}V${y(p.v) + r}q0,${-r} ${r},${-r}H${right - r}q${r},0 ${r},${r}V${base}Z" fill="var(--ice)"/>`;
+    }
+  } else {
+    const runs = [];                                 // a new run starts after a gap in the data
+    pts.forEach((p, i) => {
+      if (p.v === null) return;
+      if (!i || pts[i - 1].v === null || p.t - pts[i - 1].t > 2000) runs.push([]);
+      runs[runs.length - 1].push(`${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`);
+    });
+    for (const run of runs) {
+      const from = run[0].split(",")[0], to = run[run.length - 1].split(",")[0];
+      s += `<path d="M${from},${y(0)}L${run.join("L")}L${to},${y(0)}Z" fill="var(--ice)" opacity=".14"/>`
+         + `<path d="M${run.join("L")}" fill="none" stroke="var(--ice)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    if (last) s += `<circle cx="${x(last.t)}" cy="${y(last.v)}" r="5" fill="var(--ice)" stroke="var(--card)" stroke-width="2"/>`;
+  }
+  const limit = o.limit && o.limit();
+  if (limit) s += `<line x1="${L}" x2="${W - R}" y1="${y(limit)}" y2="${y(limit)}" stroke="#b5ccd6" stroke-width="1.5" stroke-dasharray="7 5"/>`;
+  for (const t of bites) if (t >= t0) {
+    const side = x(t) > W - 60 ? "end" : x(t) < L + 30 ? "start" : "middle";
+    s += `<line x1="${x(t)}" x2="${x(t)}" y1="${T - 4}" y2="${H - B}" stroke="var(--bite)" stroke-width="1.5" stroke-dasharray="3 4"/><text class="strong" x="${x(t)}" y="${T - 9}" text-anchor="${side}">Bite</text>`;
+  }
+  if (!known.length) s += `<text x="${(W - R + L) / 2}" y="${(H - B + T) / 2}" text-anchor="middle">No data yet</text>`;
+
+  let tip = "", px = 0;
+  if (hoverAt !== null && known.length) {
+    const tm = t0 + hoverAt * WINDOW_S * 1000, p = known.reduce((a, b) => Math.abs(b.t - tm) < Math.abs(a.t - tm) ? b : a);
+    px = Math.max(L, Math.min(W - R, x(p.t)));
+    s += `<line x1="${px}" x2="${px}" y1="${T}" y2="${H - B}" stroke="var(--text)" opacity=".6"/>`;
+    if (o.kind !== "bars") s += `<circle cx="${px}" cy="${y(p.v)}" r="5" fill="var(--text)" stroke="var(--card)" stroke-width="2"/>`;
+    tip = `<div class="tip"><b>${o.unit(p.v)}</b> ${Math.max(0, Math.round((now - p.t) / 1000))} s ago</div>`;
+  }
+  el.innerHTML = s + "</svg>" + tip;
+  const box = el.querySelector(".tip");
+  if (box) box.style.left = (px + 12 + box.offsetWidth > W ? px - 12 - box.offsetWidth : px + 12) + "px";
+}
+for (const key in CHARTS) {
+  const el = $(CHARTS[key].el);
+  const move = ev => { const b = el.getBoundingClientRect(); hoverAt = Math.max(0, Math.min(1, (ev.clientX - b.left - 46) / (b.width - 60))); render(); };
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerdown", move);
+  el.addEventListener("pointerleave", () => { hoverAt = null; render(); });
 }
 function niceTicks(min, max) {
-  const step = [50, 100, 200, 250, 500].find(s => (max - min) / s <= 5) || 1000;
+  const step = [.25, .5, 1, 2, 5, 10, 25, 50, 100, 200, 250, 500].find(s => (max - min) / s <= 4.5) || 1000;
   const out = []; for (let v = Math.ceil(min / step) * step; v <= max; v += step) out.push(v); return out;
 }
 function addLog(line, cls) {
@@ -584,9 +675,8 @@ showWord("wait");
 requestAnimationFrame(drawLake);
 if (still.matches) setInterval(() => drawLake(0), 500);
 setLive(false);
-drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [], h: 110, fmt: v => v ? "1" : "0" });
-drawChart($("chartWater"), "water", { min: 0, max: 300, h: 110, thresholds: [[WATER_ON, "wet"], [WATER_OFF, "dry"]], fmt: v => Math.round(v) });
 setInterval(() => { if (readings.length) render(); }, 1000);
+$("tablePanel").ontoggle = render;
 window.addEventListener("resize", render);
 if (location.hash === "#demo") startDemo();
 else if (BRIDGE) connectBridge();
