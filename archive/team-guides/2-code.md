@@ -119,7 +119,7 @@ Fix whatever fails, one number at a time. Test at a low **and** a high jig speed
 
 **At 1:40: stop, and save the code that works.**
 
-(The AI upgrade is for next time: see [../ml/README.md](../ml/README.md).)
+(The AI upgrade is for next time: see [../edge-impulse-plan/README.md](../edge-impulse-plan/README.md).)
 
 ## Optional: laptop says "Fish on!"
 ```bash

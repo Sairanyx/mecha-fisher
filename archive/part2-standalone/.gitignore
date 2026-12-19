@@ -3,3 +3,5 @@ trials/
 *.pkl
 .venv/
 __pycache__/
+trials-sim/
+rod.json

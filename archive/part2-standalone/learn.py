@@ -1,5 +1,5 @@
 """Independent two-second trials. Capture without sending any motor commands."""
-import csv, time, argparse, statistics as stats
+import csv, json, time, argparse, statistics as stats
 from pathlib import Path
 
 def parse(line):
@@ -28,7 +28,7 @@ def collect(port,n):
         time.sleep(2)
         dev.write(b'X')
         for k in range(n):
-            for label in ('idle','rock','flutter','handling','bite'):
+            for label in ('idle','bite'):
                 input(f'{k+1}/{n} • {label} • Enter when ready ')
                 time.sleep(.5)
                 dev.reset_input_buffer()
@@ -50,8 +50,13 @@ def train(split=False,root=Path('trials'),out='rod.pkl'):
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import classification_report,confusion_matrix
     x,y,xt,yt=[],[],[],[]
-    for label in ('idle','rock','flutter','handling','bite'):
+    skipped=0
+    for label in ('idle','bite'):
         files=sorted(root.glob(label+'_*.csv'))
+        if label=='bite':
+            # A bite without flips was missed by the tilt sensor. Keeping it teaches the model water ripples instead.
+            good=[f for f in files if any(parse(s)[1] for s in f.read_text().splitlines())]
+            skipped=len(files)-len(good);files=good
         if len(files)<5: raise SystemExit(f'Need 5+ good trials each. {label} has {len(files)}')
         hold=max(1,len(files)//4)
         for i,path in enumerate(files):
@@ -67,6 +72,11 @@ def train(split=False,root=Path('trials'),out='rod.pkl'):
     print('Rows actual, columns predicted',clf.classes_)
     print(confusion_matrix(yt,pred,labels=clf.classes_))
     joblib.dump(clf,out)
+    bites=[p for t,p in zip(yt,pred) if t=='bite'];others=[p for t,p in zip(yt,pred) if t!='bite']
+    info=dict(trained=len(x),skipped=skipped,bites=len(bites),found=bites.count('bite'),
+        others=len(others),false_alarms=others.count('bite'))
+    Path(out).with_suffix('.json').write_text(json.dumps(info))
+    print('Bite clips skipped because the sensor saw no flips:',skipped)
     print('Saved',out,'using training trials only.')
 
 if __name__=='__main__':

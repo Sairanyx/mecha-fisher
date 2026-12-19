@@ -1,5 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# recordings, simulated clips and the event database stay on your own machine
+data/*
+!data/README.md
+*.db
+
+# only our trained model is shared
+*.pkl
+!model/rod.pkl
+
+# builds and downloads
 build/
 *.zip
-__pycache__/
-.venv/
+
+# editors, system files, secrets
+.vscode/
+.idea/
+.claude/
 .DS_Store
+*.log
+.env

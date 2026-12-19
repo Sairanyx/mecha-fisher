@@ -61,6 +61,9 @@
   .tablewrap { max-height: 260px; overflow: auto; }
   .checks { font-size: 14px; margin: 0; padding-left: 0; list-style: none; }
   .checks li { padding: 4px 0; }
+  .rec { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rec .next { border: 2px solid var(--series-1); font-weight: 600; }
+  .recsay { font-size: 22px; font-weight: 600; margin: 12px 0 0; min-height: 30px; }
 </style>
 </head>
 <body>
@@ -68,7 +71,6 @@
   <header>
     <h1>Mecha-Fisher</h1>
     <span class="conn" id="conn">Not connected</span>
-    <button class="primary" id="btnSound">Enable sound</button>
   </header>
 
   <div class="notice" id="notice"></div>
@@ -90,7 +92,7 @@
       <div class="sub" id="vTiltSub">flips: 0</div>
     </div>
     <div class="tile">
-      <div class="label">Certainty</div>
+      <div class="label">Bite chance</div>
       <div class="value" id="vScore">–</div>
       <div class="sub" id="vScoreSub"></div>
     </div>
@@ -101,10 +103,23 @@
     </div>
   </section>
 
+  <section class="panel" style="margin-bottom:12px" id="recPanel">
+    <h2>Record training clips</h2>
+    <p class="hint">Click a movement, wait for <b>GO</b>, do it for 2 seconds. The outlined button is the next one to record. Goal: 20 of each.</p>
+    <div class="rec" id="recBtns"></div>
+    <p class="recsay" id="recSay" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" style="margin-bottom:12px;display:none" id="modelPanel">
+    <h2>Trained model</h2>
+    <p class="hint">Tested on clips it had not seen. This is a small test, so trust the live tugs more.</p>
+    <p style="margin:0" id="modelSay"></p>
+  </section>
+
   <section class="charts">
     <div class="panel">
       <h2>Water level, last 60 s</h2>
-      <p class="hint">Dip the probe in water: the line should rise above <b>wet 300</b>. Take it out: it should fall below <b>dry 220</b>.</p>
+      <p class="hint">Dip the probe in water: the line should rise above <b>wet 110</b>. Take it out: it should fall below <b>dry 60</b>.</p>
       <div class="chart" id="chartWater"></div>
     </div>
     <div class="panel">
@@ -138,14 +153,14 @@
 
 <script>
 // ---- settings that mirror the firmware ----
-const WATER_ON = 300, WATER_OFF = 220, WINDOW_S = 60;
+const WATER_ON = 110, WATER_OFF = 60, WINDOW_S = 60;
 
 // ---- state ----
 const readings = [];            // {t, state, water, wet, tilt}
 const rows = [];                // one per second, for the table
-let tiltFlips = 0, lastN = null, lastId = null, latest = null, audio = null;
+let tiltFlips = 0, lastN = null, lastId = null, latest = null;
 const checks = {
-  data:  { text: "Board is talking",                     ok: false },
+  data:  { text: "Board is sending data",                     ok: false },
   dry:   { text: "Water sensor reads dry",               ok: false },
   wet:   { text: "Water sensor reads wet",               ok: false },
   tilt0: { text: "Tilt sensor shows 0",                  ok: false },
@@ -180,8 +195,8 @@ function handleState(d) {
   for (const [id, ts, ev, score] of [...d.events].reverse()) {
     if (!first && id <= lastId) continue;
     addLog(ts.slice(11, 19), ev + (score == null ? "" : " " + Math.round(score * 100) + "%"));
-    if (first) continue;                       // older saved events: list them, but no beep or tick
-    if (ev === "Possible bite") { tick("bite"); beep(); }
+    if (first) continue;                       // older saved events: list them, but no tick
+    if (ev === "Possible bite") tick("bite");
     if (ev === "Board DONE") tick("pull");
   }
   if (d.events.length) lastId = Math.max(lastId ?? 0, d.events[0][0]); else lastId ??= 0;
@@ -207,11 +222,33 @@ async function poll() {
     $("vWaterBadge").className = "badge muted"; $("vWaterBadge").lastElementChild.textContent = "no data";
   } finally { setTimeout(poll, 250); }
 }
-function beep() {
-  if (!audio) return;
-  const o = audio.createOscillator(), g = audio.createGain();
-  g.gain.value = .12; o.frequency.value = 880;
-  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .4);
+
+// ---- recording training clips ----
+const MOVES = { idle: "do nothing", 
+                bite: "two quick tugs on the line" };
+const GOAL = 20;
+async function ask(path) {
+  try { const r = await fetch(path, { method: "POST", headers: { "X-Mecha": "1" } }); if (!r.ok) throw 0; }
+  catch { showNotice("Recording only works on the laptop that runs <code>run.py</code>."); }
+}
+for (const k of [...Object.keys(MOVES), "undo"]) {
+  const b = document.createElement("button");
+  b.id = "rec-" + k; b.textContent = k === "undo" ? "Undo last clip" : k; b.disabled = true;
+  b.onclick = () => ask(k === "undo" ? "/undo" : "/record/" + k);
+  $("recBtns").append(b);
+}
+function renderRec(d) {
+  const n = k => d.clips[k] || 0, keys = Object.keys(MOVES);
+  const next = keys.reduce((a, b) => n(b) < n(a) ? b : a);
+  for (const k of keys) {
+    const b = $("rec-" + k);
+    b.textContent = `${k} ${n(k)}/${GOAL}`; b.disabled = !!d.rec;
+    b.className = !d.rec && k === next && n(k) < GOAL ? "next" : "";
+  }
+  $("rec-undo").disabled = !!d.rec;
+  const go = !!d.rec && d.rec.left <= 0;
+  $("recSay").textContent = !d.rec ? d.note : go ? `GO: ${MOVES[d.rec.label]}` : `${Math.ceil(d.rec.left)}… get ready: ${MOVES[d.rec.label]}`;
+  $("recSay").className = "recsay" + (go ? " good" : "");
 }
 
 // ---- rendering ----
@@ -221,13 +258,20 @@ function render() {
   $("vState").textContent = d.alert ? "Possible bite!" : d.label;
   $("vState").className = "value" + (d.alert ? " crit" : "");
   $("vStateSub").textContent = (d.alert ? "check the line · " : "") + d.mode;
+  renderRec(d);
+  if (d.info) {
+    const m = d.info;
+    $("modelPanel").style.display = "";
+    $("modelSay").textContent = `Found ${m.found} of ${m.bites} bites, ${m.false_alarms} false alarms in ${m.others} still clips. ` +
+      `Trained on ${m.trained} clips. ${m.skipped} bite clips left out because the tilt sensor missed them.`;
+  }
   $("vWater").textContent = r.water;
   $("vWaterBadge").className = "badge " + (d.wet ? "good" : "muted");
   $("vWaterBadge").lastElementChild.textContent = d.wet ? "wet: probe in water" : "dry: probe out of water";
   $("vTilt").textContent = r.tilt;
   $("vTiltSub").textContent = "flips: " + tiltFlips;
   $("vScore").textContent = d.score == null ? "–" : Math.round(d.score * 100) + "%";
-  $("vScoreSub").textContent = d.mode === "Rules" ? "rules mode, no model" : "bite needs " + Math.round(d.certainty * 100) + "%";
+  $("vScoreSub").textContent = d.mode === "Rules" ? "rules mode, no model" : d.alert ? "bite found, waiting 4 s" : "alert at " + Math.round(d.certainty * 100) + "%";
   $("vMotor").textContent = d.moving ? "Pulling" : d.armed ? "Armed" : d.pull ? "Disarmed" : "Off";
   $("vMotorSub").textContent = d.moving ? "keep hands clear" : d.armed ? "pulls on the next bite" : d.pull ? "press the button to arm" : "monitoring only";
   drawChart($("chartWater"), "water", { min: 0, max: Math.max(600, ...readings.map(d => d.water)) * 1.05, thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => v });
@@ -300,7 +344,6 @@ function addLog(time, line) {
 function showNotice(html) { $("notice").innerHTML = html; $("notice").style.display = "block"; }
 function hideNotice() { $("notice").style.display = "none"; }
 
-$("btnSound").onclick = () => { audio ??= new AudioContext(); audio.resume(); beep(); $("btnSound").textContent = "Test sound"; };
 renderChecks();
 render(); drawChart($("chartWater"), "water", { min: 0, max: 600, thresholds: [[WATER_ON, "wet " + WATER_ON], [WATER_OFF, "dry " + WATER_OFF]], fmt: v => v });
 drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [0, 1], h: 120, fmt: v => v ? "1" : "0" });

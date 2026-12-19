@@ -1,0 +1,59 @@
+{
+  "labels": [
+    "idle",
+    "bite",
+    "wave",
+    "wind"
+  ],
+  "clips": {
+    "idle": 20,
+    "bite": 11,
+    "wave": 40,
+    "wind": 40
+  },
+  "simulated": [
+    "wave",
+    "wind"
+  ],
+  "bites_without_flips": 9,
+  "folds": 5,
+  "confusion": {
+    "idle": {
+      "idle": 17,
+      "bite": 0,
+      "wave": 0,
+      "wind": 3
+    },
+    "bite": {
+      "idle": 0,
+      "bite": 11,
+      "wave": 0,
+      "wind": 0
+    },
+    "wave": {
+      "idle": 0,
+      "bite": 0,
+      "wave": 32,
+      "wind": 8
+    },
+    "wind": {
+      "idle": 4,
+      "bite": 0,
+      "wave": 2,
+      "wind": 34
+    }
+  },
+  "real_rocking": {
+    "idle": 1,
+    "wave": 4
+  },
+  "importance": {
+    "flips in the clip": 0.082,
+    "mean gap between flips": 0.067,
+    "variation of those gaps": 0.019,
+    "longest time without a flip": 0.049,
+    "share of time at tilt 1": 0.07,
+    "most flips within 0.2 s": 0.153,
+    "variation of the water level": 0.56
+  }
+}

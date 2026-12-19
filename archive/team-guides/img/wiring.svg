@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <rect width="960" height="640" fill="#ffffff"/>
+  <text x="30" y="36" font-size="22" font-weight="bold" fill="#111">Wiring: every part to the UNO R4 Minima</text>
+  <text x="30" y="58" fill="#555">Coloured lines = signal wires. Power pins just go to the breadboard rails (+ red, − blue).</text>
+
+  <!-- Arduino -->
+  <rect x="400" y="80" width="160" height="440" rx="10" fill="#1d4f91"/>
+  <text x="480" y="300" fill="#fff" font-weight="bold" text-anchor="middle" font-size="17">UNO R4</text>
+  <text x="480" y="320" fill="#fff" text-anchor="middle" font-size="17">Minima</text>
+  <rect x="455" y="500" width="50" height="26" rx="3" fill="#bbb"/><text x="545" y="548" fill="#555" font-size="13">USB-C → laptop</text>
+  <g fill="#fff" font-size="14" font-weight="bold">
+    <text x="410" y="115">D2</text><text x="410" y="150">D3</text><text x="410" y="185">D4</text>
+    <text x="410" y="295">D5</text><text x="410" y="400">D7</text><text x="410" y="435">A0</text>
+    <text x="550" y="115" text-anchor="end">D6</text>
+    <text x="550" y="205" text-anchor="end">D8</text><text x="550" y="240" text-anchor="end">D9</text>
+    <text x="550" y="275" text-anchor="end">D10</text><text x="550" y="310" text-anchor="end">D11</text>
+    <text x="430" y="492" text-anchor="middle">5V</text><text x="530" y="492" text-anchor="middle">GND</text>
+  </g>
+
+  <!-- Knob -->
+  <rect x="60" y="64" width="170" height="191" rx="8" fill="#fff3e6" stroke="#f28c28" stroke-width="2"/>
+  <text x="75" y="88" font-weight="bold" fill="#b35c00">Knob (Rotation)</text>
+  <g font-size="14" fill="#333"><text x="222" y="115" text-anchor="end">CLK / SIA</text><text x="222" y="150" text-anchor="end">DT / SIB</text><text x="222" y="185" text-anchor="end">SW</text><text x="222" y="215" text-anchor="end">VCC</text><text x="222" y="243" text-anchor="end">GND</text></g>
+  <g stroke="#f28c28" stroke-width="4" fill="none"><path d="M230 110 H400"/><path d="M230 145 H400"/><path d="M230 180 H400"/></g>
+
+  <!-- Tilt -->
+  <rect x="60" y="270" width="170" height="85" rx="8" fill="#eaf7ee" stroke="#2e9e4f" stroke-width="2"/>
+  <text x="75" y="292" font-weight="bold" fill="#1d6b35">Tilt sensor</text>
+  <g font-size="14" fill="#333"><text x="222" y="295" text-anchor="end">DOUT</text><text x="222" y="340" text-anchor="end">VCC · GND</text></g>
+  <path d="M230 290 H400" stroke="#2e9e4f" stroke-width="4" fill="none"/>
+  
+
+  <!-- Water -->
+  <rect x="60" y="370" width="170" height="105" rx="8" fill="#e6f3fb" stroke="#1f8fd1" stroke-width="2"/>
+  <text x="75" y="392" font-weight="bold" fill="#11608f">Water sensor</text>
+  <g font-size="14" fill="#333"><text x="222" y="400" text-anchor="end">VCC</text><text x="222" y="435" text-anchor="end">AOUT</text><text x="75" y="465">GND → − rail</text></g>
+  <g stroke="#1f8fd1" stroke-width="4" fill="none"><path d="M230 395 H400"/><path d="M230 430 H400"/></g>
+  <text x="250" y="388" font-size="13" fill="#11608f">VCC on D7, not 5V!</text>
+
+  <!-- power tags for left modules -->
+  <g font-size="13" font-weight="bold">
+    <text x="238" y="219" fill="#d62828">→ + rail</text><text x="238" y="247" fill="#1f4fbf">→ − rail</text>
+    <text x="238" y="344" fill="#555">→ + / − rails</text>
+  </g>
+
+  <!-- LED + resistor -->
+  <path d="M560 110 H590" stroke="#b0359a" stroke-width="4"/>
+  <path d="M590 110 l6 -9 l10 18 l10 -18 l10 18 l10 -18 l10 18 l6 -9" stroke="#b0359a" stroke-width="3" fill="none"/>
+  <path d="M652 110 H690" stroke="#b0359a" stroke-width="4"/>
+  <circle cx="705" cy="110" r="15" fill="#e63946"/>
+  <path d="M720 110 H745 V150" stroke="#222" stroke-width="3" fill="none"/>
+  <text x="595" y="92" font-size="13" fill="#7a1f6b">1 kΩ</text>
+  <text x="672" y="88" font-size="13" fill="#7a1f6b">long leg (+)</text>
+  <text x="725" y="168" font-size="13" font-weight="bold" fill="#1f4fbf">short leg → − rail</text>
+
+  <!-- ULN2003 -->
+  <rect x="740" y="185" width="160" height="150" rx="8" fill="#fdf6d8" stroke="#c9a000" stroke-width="2"/>
+  <text x="755" y="208" font-weight="bold" fill="#7a6100" dy="120">ULN2003</text>
+  <g font-size="14" fill="#333"><text x="750" y="205">IN1</text><text x="750" y="240">IN2</text><text x="750" y="275">IN3</text><text x="750" y="310">IN4</text></g>
+  <g stroke="#c9a000" stroke-width="4" fill="none"><path d="M560 200 H740"/><path d="M560 235 H740"/><path d="M560 270 H740"/><path d="M560 305 H740"/></g>
+  
+  <!-- motor -->
+  <circle cx="860" cy="250" r="30" fill="#c8ccd0" stroke="#888" stroke-width="2"/>
+  <circle cx="860" cy="250" r="8" fill="#ffd166"/>
+  <text x="860" y="300" font-size="13" text-anchor="middle" fill="#555">motor</text>
+
+  <!-- battery -->
+  <rect x="740" y="410" width="160" height="70" rx="8" fill="#f1f1f1" stroke="#555" stroke-width="2"/>
+  <text x="820" y="438" text-anchor="middle" font-weight="bold" fill="#222">External 5 V</text>
+  <text x="820" y="460" text-anchor="middle" font-size="13" fill="#555">4×AA or power bank</text>
+  <path d="M835 335 V410" stroke="#d62828" stroke-width="4"/>
+  <path d="M865 335 V410" stroke="#222" stroke-width="4"/>
+  <text x="830" y="390" text-anchor="end" font-size="13" fill="#d62828">+</text>
+  <text x="872" y="390" font-size="13" fill="#222">−</text>
+
+  <!-- rails -->
+  <path d="M60 570 H700" stroke="#d62828" stroke-width="6"/>
+  <path d="M60 605 H900" stroke="#1f4fbf" stroke-width="6"/>
+  <text x="60" y="562" font-size="13" font-weight="bold" fill="#d62828">+ rail (Arduino 5V): knob VCC, tilt VCC</text>
+  <text x="60" y="628" font-size="13" font-weight="bold" fill="#1f4fbf">− rail (GND): every GND + LED short leg + battery −</text>
+  <path d="M430 520 V570" stroke="#d62828" stroke-width="4"/><circle cx="430" cy="570" r="6" fill="#d62828"/>
+  <path d="M530 520 V605" stroke="#222" stroke-width="4"/><circle cx="530" cy="605" r="6" fill="#1f4fbf"/>
+  <path d="M880 480 V605" stroke="#222" stroke-width="4" stroke-dasharray="8 5"/><circle cx="880" cy="605" r="6" fill="#1f4fbf"/>
+  <text x="870" y="540" font-size="14" font-weight="bold" fill="#c1121f" text-anchor="end">shared ground! →</text>
+</svg>

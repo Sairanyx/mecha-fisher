@@ -1,8 +1,8 @@
 // Mecha-Fisher bench demo, UNO R4 Minima. No external libraries.
 // D4 momentary button to GND. External regulated 5 V to ULN2003, common GND.
-const bool MOTOR = false;  // change only after dry-run tests
-const int WET = 300, DRY = 220; // calibrate with your probe
-const int STEPS = 512; // signed half steps, reverse sign to reverse direction
+const bool MOTOR = true;   // false = detect only, never move
+const int WET = 110, DRY = 60; // same as firmware/ice_winch; calibrate with your probe
+const int STEPS = 1024; // half steps per pull, 4096 = one turn. Negative reverses the direction
 const int PULLS = 2;   // how many pulls per bite (1 or 2)
 const int PAUSE = 500; // ms between pulls
 const int coil[] = {8,9,10,11};
@@ -17,7 +17,8 @@ void stopRig(){
 }
 void setup(){
   Serial.begin(115200);
-  pinMode(4,INPUT_PULLUP); pinMode(5,INPUT);
+  pinMode(4,INPUT_PULLUP); pinMode(5,INPUT_PULLUP);
+  pinMode(7,OUTPUT); digitalWrite(7,HIGH); // water probe VCC, same wiring as firmware/ice_winch
   pinMode(LED_BUILTIN,OUTPUT);
   for(int p:coil) pinMode(p,OUTPUT);
   stopRig();
@@ -63,7 +64,7 @@ void loop(){
       else Serial.println("NO_MOTOR");
     }
   }
-  if(left && now-waitFrom>=(unsigned long)PAUSE && now-stepped>=4){
+  if(left && now-waitFrom>=(unsigned long)PAUSE && now-stepped>=2){
     stepped=now;
     phase=(phase+(STEPS>0?1:7))%8;
     for(int i=0;i<4;i++) digitalWrite(coil[i],(seq[phase]>>i)&1);

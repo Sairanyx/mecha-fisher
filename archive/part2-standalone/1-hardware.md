@@ -64,7 +64,7 @@ Eduard runs the program with `--enable-pull`.
 6. While it turns, check that each of these stops it: pressing the button, taking the probe out of the water, Eduard stopping the program.
 7. Only then add the line, with some slack.
 
-Wrong direction? Change `STEPS = 512` to `-512`. Buzzing without turning? Check power and the IN1–IN4 order.
+Wrong direction? Change `STEPS = 1024` to `-1024`. Buzzing without turning? Check power and the IN1–IN4 order.
 
 ## Safety
 

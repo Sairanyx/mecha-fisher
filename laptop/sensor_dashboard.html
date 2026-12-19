@@ -3,205 +3,195 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mecha-Fisher winch</title>
+<title>Mecha-Fisher</title>
 <style>
   :root {
-    --surface-0: #f4f4f2; --surface-1: #ffffff; --border: #e2e2de;
-    --text-primary: #191919; --text-secondary: #666666; --grid: #ececea;
-    --series-1: #257de0; --good: #0aac23; --warn: #b77a00; --critical: #dc3c3d;
+    --surface-0: #eaf1f6; --surface-1: #ffffff; --surface-2: #f3f7fa; --border: #d5e0e8;
+    --text-primary: #10202c; --text-secondary: #536775; --grid: #e6edf2;
+    --series-1: #2068c4; --good: #0b7a3b; --good-fill: #0b7a3b; --warn: #8f5b00; --critical: #c92a34; --critical-fill: #c92a34;
+    --sky-a: #bcd9ec; --sky-b: #eef6fb; --ice: #ffffff; --ice-edge: #b4cfe0; --water: #2d6f9f; --deep: #12405f; --rod: #2a3b47;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --surface-0: #101010; --surface-1: #191919; --border: #2c2c2c;
-      --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626;
-      --series-1: #338ced; --good: #0aac23; --warn: #fbb315; --critical: #eb6263;
+      --surface-0: #0b141b; --surface-1: #13202a; --surface-2: #0f1a22; --border: #243542;
+      --text-primary: #e9f1f6; --text-secondary: #9ab0be; --grid: #1e2e3a;
+      --series-1: #55a0f2; --good: #3fc67a; --good-fill: #0b7a3b; --warn: #f2b23c; --critical: #ff7178; --critical-fill: #c92a34;
+      --sky-a: #0c1c2b; --sky-b: #1f4156; --ice: #cfe0ea; --ice-edge: #7fa0b4; --water: #1d567f; --deep: #0a2638; --rod: #d7c6a5;
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--surface-0); color: var(--text-primary); }
-  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary); line-height: 1.45; }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  h1 { font-size: 20px; margin: 0 auto 0 0; }
-  button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+  h1 { font-size: 22px; letter-spacing: -.01em; margin: 0 auto 0 0; }
+  h2 { font-size: 15px; margin: 0 0 2px; }
+  button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; cursor: pointer;
            border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+  button:hover:not(:disabled) { border-color: var(--series-1); }
+  button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
   button:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--good); border-color: var(--good); color: #fff; }
-  button.stop { background: var(--critical); border-color: var(--critical); color: #fff; }
-  button.big { font-size: 16px; padding: 10px 18px; font-weight: 600; }
+  button.go { background: var(--good-fill); border-color: var(--good-fill); color: #fff; }
+  button.stop { background: var(--critical-fill); border-color: var(--critical-fill); color: #fff; }
+  button.big { font-size: 16px; padding: 11px 20px; font-weight: 600; }
+  button.next { border: 2px solid var(--series-1); }
   .conn { font-size: 13px; color: var(--text-secondary); }
-  .conn b { color: var(--text-primary); }
-  .notice { background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--warn);
-            border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; display: none; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
-  .tile, .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
-  .label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
-  .value { font-size: 30px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
-  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; margin-top: 6px; }
-  .badge .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .notice { background: var(--surface-1); border: 1px solid var(--warn); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; display: none; }
+  .panel, .hero, .tiles, details { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; }
+  .panel { padding: 16px 18px; }
+  .hint, .ctl p { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; }
   .good { color: var(--good); } .warn { color: var(--warn); } .crit { color: var(--critical); } .muted { color: var(--text-secondary); }
-  .charts { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
-  .panel h2 { font-size: 15px; margin: 0 0 2px; }
-  .panel p.hint { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; }
-  .chart { position: relative; }
-  svg { display: block; width: 100%; height: auto; overflow: visible; }
-  svg text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
-         border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; display: none;
-         box-shadow: 0 2px 8px rgba(0,0,0,.12); }
-  .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 720px) { .bottom { grid-template-columns: 1fr; } }
-  .log { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 260px; overflow: auto; margin: 0; padding: 0; list-style: none; }
-  .log li { padding: 3px 0; border-bottom: 1px solid var(--grid); }
-  .log .t { color: var(--text-secondary); margin-right: 8px; }
-  .log .sent { color: var(--series-1); }
-  .checks { font-size: 14px; margin: 0; padding-left: 0; list-style: none; }
-  .checks li { padding: 4px 0; }
-  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 24px; align-items: start; }
-  .ctl h3 { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; font-weight: 500; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); overflow: hidden; margin-bottom: 14px; }
+  .scene { display: block; width: 100%; height: 100%; min-height: 250px; }
+  .now { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .state { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .sub { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .ctl p { font-size: 12.5px; color: var(--text-secondary); margin: 6px 0 0; }
+  .meters { display: grid; gap: 7px; }
+  .meter { display: grid; grid-template-columns: 52px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; }
+  .meter span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 0 4px 4px 0; background: var(--series-1); transition: width .2s; }
+  .meter.hit { font-weight: 700; } .meter.hit .bar i { background: var(--critical); }
+
+  #float { transition: transform .25s linear; }
+  #floatBob { animation: bob 3.2s ease-in-out infinite; }
+  .bitten #floatBob { animation: tug .22s linear infinite; }
+  @keyframes bob { 50% { transform: translateY(3px); } }
+  @keyframes tug { 25% { transform: translate(-3px, 5px); } 75% { transform: translate(3px, -2px); } }
+  @media (prefers-reduced-motion: reduce) { #floatBob, .bitten #floatBob { animation: none; } .bar i, #float { transition: none; } }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 14px; }
+  .tile { padding: 14px 18px; } .tile + .tile { border-left: 1px solid var(--border); }
+  .label { font-size: 13px; color: var(--text-secondary); }
+  .value { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart svg text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+         border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; display: none; }
+
+  details { margin-bottom: 14px; }
+  summary { cursor: pointer; padding: 14px 18px; font-weight: 600; font-size: 15px; border-radius: 14px; }
+  details > div { padding: 2px 18px 18px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px 28px; align-items: start; }
+  .ctl h3 { font-size: 14px; margin: 0 0 8px; }
+  .ctl p { margin: 6px 0 0; }
   input[type=range] { flex: 1; min-width: 120px; accent-color: var(--series-1); }
-  input[type=number] { width: 72px; font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px;
-                       border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+  input[type=number] { width: 76px; font: inherit; font-size: 14px; padding: 7px 8px; border-radius: 8px;
+                       border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; padding: 8px 14px; }
-  .seg button + button { border-left: 1px solid var(--border); }
-  .seg button.on { background: var(--series-1); color: #fff; font-weight: 600; }
-  .val { font-size: 18px; font-weight: 600; min-width: 90px; text-align: right; font-variant-numeric: tabular-nums; }
-  a { color: var(--series-1); }
-  code { font-size: 13px; }
+  .seg button { border: 0; border-radius: 0; } .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { background: #2068c4; color: #fff; font-weight: 600; }
+  .val { font-size: 17px; font-weight: 600; min-width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
+  .recsay { font-size: 20px; font-weight: 600; margin: 12px 0 0; min-height: 28px; }
+  .log { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 270px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+  .log li { padding: 4px 0; border-bottom: 1px solid var(--grid); }
+  .log .t { color: var(--text-secondary); margin-right: 8px; } .log .sent { color: var(--series-1); }
+  .checks { font-size: 14px; margin: 0; padding: 0; list-style: none; } .checks li { padding: 3px 0; }
+  a { color: var(--series-1); } code { font-size: 13px; }
+  @media (max-width: 760px) {
+    .hero, .two { grid-template-columns: minmax(0, 1fr); } .scene { height: 220px; min-height: 0; }
+    .tiles { grid-template-columns: 1fr 1fr; } .tile:nth-child(3) { border-left: 0; } .tile:nth-child(n+3) { border-top: 1px solid var(--border); }
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Mecha-Fisher winch</h1>
+    <h1>Mecha-Fisher</h1>
     <span class="conn" id="conn">Not connected</span>
     <button id="btnDemo" title="Fake data, to try the page without the board">Demo data</button>
   </header>
 
   <div class="notice" id="notice"></div>
 
-  <section class="tiles">
-    <div class="tile">
-      <div class="label">State</div>
-      <div class="value" id="vState" style="font-size:20px;margin-top:10px">–</div>
-      <div class="sub" id="vStateSub">waiting for data</div>
-    </div>
-    <div class="tile">
-      <div class="label">Water</div>
-      <div class="value" id="vWater">–</div>
-      <div class="badge muted" id="vWaterBadge"><span class="dot"></span><span>no data</span></div>
-    </div>
-    <div class="tile">
-      <div class="label">Tilt</div>
-      <div class="value" id="vTilt">–</div>
-      <div class="sub" id="vTiltSub">flips: 0</div>
-    </div>
-    <div class="tile">
-      <div class="label">Turn rate</div>
-      <div class="value" id="vRate">–</div>
-      <div class="sub">RPM at the spool</div>
-    </div>
-    <div class="tile">
-      <div class="label">Line</div>
-      <div class="value" id="vPos">–</div>
-      <div class="sub">spool turns from start</div>
+  <section class="hero" id="hero">
+    <svg class="scene" viewBox="0 0 520 320" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The rig: rod, line and float over the ice hole">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky-a)"/><stop offset="1" stop-color="var(--sky-b)"/></linearGradient></defs>
+      <rect width="520" height="320" fill="url(#sky)"/>
+      <path d="M0 170 L70 138 L130 160 L215 120 L300 158 L390 128 L520 166 V200 H0Z" fill="var(--ice-edge)" opacity=".45"/>
+      <rect y="188" width="520" height="132" fill="var(--deep)"/>
+      <path d="M0 188 H300 L308 214 H0Z M520 188 H440 L432 214 H520Z" fill="var(--ice)" stroke="var(--ice-edge)" stroke-width="2"/>
+      <path d="M304 201 H436 L432 216 H308Z" fill="var(--water)"/>
+      <rect x="70" y="138" width="96" height="50" rx="4" fill="#b98a55"/><path d="M70 152 H166" stroke="#8f6638" stroke-width="2"/>
+      <rect x="86" y="126" width="44" height="12" rx="2" fill="#1f6f9c"/>
+      <circle cx="150" cy="124" r="14" fill="#8fa3b0"/><circle cx="150" cy="124" r="4" fill="#c9a13b"/>
+      <path d="M44 150 Q210 92 370 62" fill="none" stroke="var(--rod)" stroke-width="5" stroke-linecap="round"/>
+      <rect x="358" y="52" width="24" height="13" rx="3" fill="#1f6f9c"/>
+      <path d="M150 110 L370 64" stroke="var(--text-primary)" stroke-width="1" opacity=".55"/>
+      <line id="line" x1="370" x2="370" y1="66" y2="196" stroke="var(--text-primary)" stroke-width="1.3" opacity=".7"/>
+      <g id="float"><g id="floatBob"><rect x="351" y="194" width="38" height="11" rx="4" fill="#26323a"/><rect x="364" y="203" width="12" height="28" rx="2" fill="#3b8fd0"/></g></g>
+    </svg>
+    <div class="now">
+      <div aria-live="polite"><div class="state" id="vState">–</div><div class="sub" id="vStateSub">waiting for data</div></div>
+      <div class="row">
+        <button class="go big ctlbtn" data-cmd="ARM" title="Wait for a bite; a bite reels the line in">Arm</button>
+        <button class="stop big ctlbtn" data-cmd="STOP">Stop</button>
+        <button class="big ctlbtn" id="btnReset" data-cmd="RESET" title="Clear LANDED and go back to STANDBY">Reset</button>
+      </div>
+      <div>
+        <h2>What the model sees</h2>
+        <p class="hint" id="vChanceSub">no model</p>
+        <div class="meters" id="meters"></div>
+      </div>
     </div>
   </section>
 
-  <section class="panel" style="margin-bottom:12px">
-    <h2>Controls</h2>
+  <section class="tiles">
+    <div class="tile"><div class="label">Water</div><div class="value" id="vWater">–</div>
+      <div class="badge muted" id="vWaterBadge"><span class="dot"></span><span>no data</span></div></div>
+    <div class="tile"><div class="label">Tilt switch</div><div class="value" id="vTilt">–</div><div class="sub" id="vTiltSub">0 flips</div></div>
+    <div class="tile"><div class="label">Reel speed</div><div class="value" id="vRate">–</div><div class="sub">turns per minute</div></div>
+    <div class="tile"><div class="label">Line reeled in</div><div class="value" id="vPos">–</div><div class="sub">spool turns since start</div></div>
+  </section>
+
+  <section class="two">
+    <div class="panel"><h2>Tilt switch, last 60 s</h2>
+      <p class="hint" id="tiltHint">A bite is <b>two quick tugs</b> (4 flips within 1 s) or a pull held for <b>1.2 s</b>, while armed.</p>
+      <div class="chart" id="chartTilt"></div></div>
+    <div class="panel"><h2>Water level, last 60 s</h2>
+      <p class="hint">Above the <b>wet</b> line the probe is in water. Arming needs wet.</p>
+      <div class="chart" id="chartWater"></div></div>
+  </section>
+
+  <details><summary>Motor and sensor settings</summary><div>
     <p class="hint" id="ctlHint">Waiting for the bridge.</p>
     <div class="controls">
-      <div class="ctl">
-        <h3>Fishing</h3>
-        <div class="row">
-          <button class="go big ctlbtn" data-cmd="ARM" title="Wait for a bite; a bite reels the line in">▶ Arm</button>
-          <button class="ctlbtn" data-cmd="DISARM">Disarm</button>
-        </div>
-        <p><b>Arm</b> only works when the water reads wet. Then a bite reels the line in by itself.</p>
-      </div>
-      <div class="ctl">
-        <h3>Reel in now</h3>
-        <div class="row">
-          <button class="big ctlbtn" data-cmd="PULL">⤒ Pull</button>
-          <button class="stop big ctlbtn" data-cmd="STOP">■ Stop</button>
-        </div>
-        <p><b>Pull</b> reels in without waiting for a bite. <b>Stop</b> halts the motor at once.</p>
-      </div>
-      <div class="ctl">
-        <h3>Turn rate</h3>
-        <div class="row">
-          <input type="range" id="rate" min="2" max="25" step="1" value="14" class="ctlin" aria-label="Turn rate in RPM">
-          <span class="val" id="rateVal">14 RPM</span>
-        </div>
-        <p>This motor manages about <b>15 RPM</b> on 5 V, less with a load. If it turns a bit and then buzzes, it's too fast: lower it.</p>
-      </div>
-      <div class="ctl">
-        <h3>Reel length</h3>
-        <div class="row">
-          <input type="number" id="turns" min="1" max="50" value="10" class="ctlin" aria-label="Spool turns per reel-in"> turns
-          <button class="ctlbtn" id="btnTurns">Set</button>
-        </div>
-        <p id="turnsHint">How far one reel-in goes. A bottle cap takes in about 9 cm per turn.</p>
-      </div>
-      <div class="ctl">
-        <h3>Reel-in direction</h3>
-        <div class="seg" role="group" aria-label="Which way the spool turns to reel in">
-          <button class="ctlbtn" id="dirCW" aria-pressed="false">↻ Clockwise</button>
-          <button class="ctlbtn" id="dirCCW" aria-pressed="false">↺ Anticlockwise</button>
-        </div>
-        <p>Which way the spool turns to take the line <b>in</b>, looking at the motor shaft. Pull, a bite and ▲ use it; ▼ goes the other way.</p>
-      </div>
-      <div class="ctl">
-        <h3>Move the line by hand</h3>
-        <div class="row">
-          <button class="ctlbtn jog" data-turns="-1">▼ out 1 turn</button>
-          <button class="ctlbtn jog" data-turns="-0.25">▼ ¼</button>
-          <button class="ctlbtn jog" data-turns="0.25">▲ ¼</button>
-          <button class="ctlbtn jog" data-turns="1">▲ in 1 turn</button>
-        </div>
-        <p>Only in STANDBY. Use it to lower the bait to the depth you want.</p>
-      </div>
-      <div class="ctl">
-        <h3>Water thresholds</h3>
-        <div class="row">
-          <label>wet above <input type="number" id="won" min="1" max="1023" value="110" class="ctlin"></label>
-          <label>dry below <input type="number" id="woff" min="0" max="1022" value="60" class="ctlin"></label>
-          <button class="ctlbtn" id="btnWater">Set</button>
-        </div>
-        <p><a href="#" id="autoWater">Use the current reading</a>: dip the probe and click.</p>
-      </div>
-    </div>
-  </section>
+      <div class="ctl"><h3>Reel in now</h3>
+        <div class="row"><button class="ctlbtn" data-cmd="PULL">Pull</button><button class="ctlbtn" data-cmd="DISARM">Disarm</button></div>
+        <p>Pull reels in without waiting for a bite.</p></div>
+      <div class="ctl"><h3>Reel length</h3>
+        <div class="row"><input type="number" id="turns" min="0.25" max="50" step="0.25" value="1.5" class="ctlin" aria-label="Spool turns per reel-in"> turns <button class="ctlbtn" id="btnTurns">Set</button></div>
+        <p>How far one bite reels in.</p></div>
+      <div class="ctl"><h3>Reel speed</h3>
+        <div class="row"><input type="range" id="rate" min="2" max="25" step="1" value="14" class="ctlin" aria-label="Reel speed in RPM"><span class="val" id="rateVal">14 RPM</span></div>
+        <p>The motor manages about 15 RPM on 5 V. If it buzzes, lower it.</p></div>
+      <div class="ctl"><h3>Reel-in direction</h3>
+        <div class="seg" role="group" aria-label="Which way the spool turns to reel in"><button class="ctlbtn" id="dirCW" aria-pressed="false">Clockwise</button><button class="ctlbtn" id="dirCCW" aria-pressed="false">Anticlockwise</button></div>
+        <p>Looking at the motor shaft.</p></div>
+      <div class="ctl"><h3>Move the line by hand</h3>
+        <div class="row"><button class="ctlbtn jog" data-turns="-1">▼ 1 turn</button><button class="ctlbtn jog" data-turns="-0.25">▼ ¼</button><button class="ctlbtn jog" data-turns="0.25">▲ ¼</button><button class="ctlbtn jog" data-turns="1">▲ 1 turn</button></div>
+        <p>Only in STANDBY.</p></div>
+      <div class="ctl"><h3>Water thresholds</h3>
+        <div class="row"><label>wet above <input type="number" id="won" min="1" max="1023" value="110" class="ctlin"></label><label>dry below <input type="number" id="woff" min="0" max="1022" value="60" class="ctlin"></label><button class="ctlbtn" id="btnWater">Set</button></div>
+        <p><a href="#" id="autoWater">Use the current reading</a>: dip the probe and click.</p></div>
+    </div></div></details>
 
-  <section class="charts">
-    <div class="panel">
-      <h2>Tilt sensor, last 60 s</h2>
-      <p class="hint">A bite is <b>two quick tugs</b> (4 flips within 1 s) or a pull held for <b>1.2 s</b>, while armed.</p>
-      <div class="chart" id="chartTilt"></div>
-    </div>
-    <div class="panel">
-      <h2>Water level, last 60 s</h2>
-      <p class="hint">Above the <b>wet</b> line = probe in water. Below <b>dry</b> = out. Arming needs wet.</p>
-      <div class="chart" id="chartWater"></div>
-    </div>
-  </section>
+  <details id="modelPanel" hidden><summary>Model results and recording</summary><div>
+    <p class="hint" id="modelSay"></p>
+    <div class="row" id="recBtns"></div>
+    <p class="recsay" id="recSay" aria-live="polite"></p>
+  </div></details>
 
-  <section class="bottom">
-    <div class="panel">
-      <h2>Checklist</h2>
-      <p class="hint">Ticks itself as each test passes.</p>
-      <ul class="checks" id="checks"></ul>
-    </div>
-    <div class="panel">
-      <h2>Events</h2>
-      <p class="hint">Everything the board says except the status lines, and what you sent (→).</p>
-      <ul class="log" id="log"></ul>
-    </div>
+  <section class="two">
+    <div class="panel"><h2>Events</h2><p class="hint">What the board says, and what you sent (→).</p><ul class="log" id="log"></ul></div>
+    <div class="panel"><h2>Checklist</h2><p class="hint">Ticks itself as each test passes.</p><ul class="checks" id="checks"></ul></div>
   </section>
 </main>
 
@@ -209,7 +199,7 @@
 let STEPS_PER_TURN = 2048; const WINDOW_S = 60;
 let WATER_ON = 110, WATER_OFF = 60, reelDir = 1;
 const readings = [];
-let tiltFlips = 0, lastTilt = null, demoTimer = null, live = false, events = null;
+let sceneBase = null, fastFlips = false, tiltFlips = 0, lastTilt = null, demoTimer = null, live = false, events = null;
 const checks = {
   data:   { text: "Board is talking",                         ok: false },
   dry:    { text: "Water sensor reads dry",                   ok: false },
@@ -222,10 +212,10 @@ const checks = {
   landed: { text: "Line reeled in (LANDED)",                  ok: false },
 };
 const STATE_SUB = {
-  STANDBY: "motor off, not fishing",
-  ARMED:   "waiting for a bite",
-  REELING: "reeling the line in!",
-  LANDED:  "fish on! press Stop to finish",
+  STANDBY: "Not fishing. Press Arm to start.",
+  ARMED:   "Waiting for a bite.",
+  REELING: "Fish on! Reeling in.",
+  LANDED:  "Reeled in. Press Reset, then Arm.",
 };
 const $ = id => document.getElementById(id);
 
@@ -233,9 +223,17 @@ const $ = id => document.getElementById(id);
 function handleLine(line) {
   line = line.trim();
   if (!line) return;
+  if (line.startsWith("model ")) { renderModel(JSON.parse(line.slice(6))); return; }
+  if (line.startsWith("S ")) {                  // a sample with a tilt flip, too short for the 4 Hz status
+    const [tilt, flips] = line.slice(2).split(",").map(Number), prev = readings[readings.length - 1];
+    fastFlips = true; tiltFlips += flips; lastTilt = tilt;
+    tick("tilt0"); tick("tilt1");
+    if (prev) { if (flips > 1) readings.push({ ...prev, t: Date.now() - 10, tilt: 1 - tilt }); readings.push({ ...prev, t: Date.now(), tilt }); }
+    return;
+  }
   if (line.startsWith("status ")) {
     const kv = {};
-    for (const [, k, v, w] of line.matchAll(/(\w+)=(-?\w+)(?:\((\w+)\))?/g)) { kv[k] = v; if (w) kv[k + "_w"] = w; }
+    for (const [, k, v, w] of line.matchAll(/(\w+)=(-?[\w.]+)(?:\((\w+)\))?/g)) { kv[k] = v; if (w) kv[k + "_w"] = w; }
     const r = { t: Date.now(), state: kv.state, water: +kv.water, wet: kv.water_w === "wet", tilt: +kv.tilt,
                 pos: +kv.pos, rpm: +kv.rpm, turns: +kv.turns };
     if (kv.spt) STEPS_PER_TURN = +kv.spt;
@@ -243,7 +241,7 @@ function handleLine(line) {
     if (kv.rpm) { sync("rate", r.rpm); if (document.activeElement !== $("rate")) showRate(r.rpm); }
     if (kv.turns) sync("turns", r.turns);
     if (kv.dir) { reelDir = +kv.dir; showDir(); }
-    if (lastTilt !== null && r.tilt !== lastTilt) tiltFlips++;
+    if (!fastFlips && lastTilt !== null && r.tilt !== lastTilt) tiltFlips++;
     lastTilt = r.tilt;
     const prev = readings[readings.length - 1];
     readings.push(r);
@@ -278,7 +276,7 @@ function connectBridge() {
   };
   events.onerror = () => {
     setLive(false);
-    showNotice("Can't reach the bridge. Start it with <code>uv run --with pyserial laptop/bridge.py</code>; this page retries by itself.");
+    showNotice("Can't reach the bridge. Start it with <code>.venv/bin/python laptop/bridge.py</code>; this page retries by itself.");
   };
 }
 async function send(cmd) {
@@ -298,6 +296,43 @@ function setLive(on) {
     : on ? "Commands go straight to the board." : "Waiting for the bridge.";
 }
 
+// ---- trained model and recording (from bridge.py) ----
+const CLASSES = ["idle", "wind", "wave", "bite"];
+$("meters").innerHTML = CLASSES.map(k => `<div class="meter" id="m-${k}"><span>${k}</span><div class="bar"><i></i></div><span>–</span></div>`).join("");
+const MOVES = { idle: "do nothing", bite: "two quick tugs on the line" };
+for (const k of [...Object.keys(MOVES), "undo"]) {
+  const b = document.createElement("button");
+  b.id = "rec-" + k; b.className = "ctlbtn"; b.textContent = k === "undo" ? "Undo last clip" : k;
+  b.onclick = () => send("REC " + k);
+  $("recBtns").append(b);
+}
+function renderModel(m) {
+  $("modelPanel").hidden = false;
+  for (const k of CLASSES) {
+    const p = m.probs && m.probs[k], el = $("m-" + k);
+    el.hidden = !!m.probs && p === undefined;
+    el.classList.toggle("hit", k === "bite" && (m.bite || p >= m.certainty));
+    el.querySelector("i").style.width = (p || 0) * 100 + "%";
+    el.lastChild.textContent = p == null ? "–" : Math.round(p * 100) + "%";
+  }
+  $("hero").classList.toggle("bitten", m.bite);
+  $("vChanceSub").textContent = !m.on ? "No model: the board's own rule decides." : m.bite ? "Bite!" : m.chance == null ? "Getting ready: it needs 2 still seconds with the probe in water." : "Reels in when a bite is " + Math.round(m.certainty * 100) + "% certain twice in a row.";
+  if (m.on) $("tiltHint").innerHTML = "The <b>trained model</b> decides what is a bite. Two quick tugs show as a burst of flips.";
+  const i = m.info;
+  if (i) {
+    const total = k => Object.values(i.confusion[k]).reduce((a, b) => a + b, 0);
+    const others = i.labels.filter(k => k !== "bite");
+    $("modelSay").textContent = `In cross-validation the Random Forest found ${i.confusion.bite.bite} of ${total("bite")} real tugs. It took `
+      + `${others.reduce((s, k) => s + i.confusion[k].bite, 0)} of ${others.reduce((s, k) => s + total(k), 0)} other clips for a bite`
+      + (i.simulated.length ? ` (the ${i.simulated.join(" and ")} clips are simulated).` : ".") + " To record more examples: click, wait for GO, and do it for 2 seconds.";
+  }
+  for (const k of Object.keys(MOVES)) $("rec-" + k).textContent = `Record ${k} (${m.clips[k] || 0})`;
+  document.querySelectorAll("#recBtns button").forEach(b => b.disabled = !!m.rec);
+  const go = m.rec && m.rec.left <= 0;
+  $("recSay").textContent = !m.rec ? m.note : go ? "GO: " + MOVES[m.rec.label] : Math.ceil(m.rec.left) + "… get ready: " + MOVES[m.rec.label];
+  $("recSay").className = "recsay" + (go ? " good" : "");
+}
+
 // ---- controls ----
 function sync(id, v) { if (document.activeElement !== $(id)) $(id).value = v; }
 function showRate(v) { $("rateVal").textContent = v + " RPM"; $("rateVal").className = "val" + (v > 15 ? " warn" : ""); }
@@ -305,7 +340,7 @@ document.querySelectorAll(".ctlbtn[data-cmd]").forEach(b => b.onclick = () => se
 document.querySelectorAll(".jog").forEach(b => b.onclick = () => send("JOG " + Math.round(+b.dataset.turns * reelDir * STEPS_PER_TURN)));
 $("rate").oninput = () => showRate(+$("rate").value);
 $("rate").onchange = () => send("RATE " + $("rate").value);
-$("btnTurns").onclick = () => send("TURNS " + Math.max(1, Math.min(50, Math.round(+$("turns").value))));
+$("btnTurns").onclick = () => send("TURNS " + Math.max(0.25, Math.min(50, Math.round(+$("turns").value * 4) / 4)));
 // motor steps vs. what you see: +1 if positive steps turn the shaft clockwise (looking at the shaft)
 const CW_SIGN = 1;
 function showDir() {
@@ -329,14 +364,14 @@ $("autoWater").onclick = ev => {
 };
 
 // ---- demo: a fake board that obeys the commands ----
-const demo = { state: "STANDBY", pos: 0, target: 0, rpm: 14, turns: 10, dir: 1, tilt: 0, wet: true, armedAt: 0 };
+const demo = { state: "STANDBY", pos: 0, target: 0, rpm: 14, turns: 1.5, dir: 1, tilt: 0, wet: true, armedAt: 0 };
 function demoCommand(c) {
   const [k, a] = c.split(" ");
   const say = l => setTimeout(() => handleLine(l), 50);
   if (k === "ARM" && demo.state === "STANDBY") { demo.state = "ARMED"; demo.armedAt = Date.now(); say("STATE ARMED"); }
   else if (k === "DISARM" && demo.state === "ARMED") { demo.state = "STANDBY"; say("STATE STANDBY"); }
   else if (k === "PULL" && (demo.state === "ARMED" || demo.state === "STANDBY")) demoReel("manual");
-  else if (k === "STOP") { demo.target = demo.pos; demo.state = "STANDBY"; say("STATE STANDBY"); }
+  else if (k === "STOP" || k === "RESET") { demo.target = demo.pos; demo.state = "STANDBY"; say("STATE STANDBY"); }
   else if (k === "RATE") { demo.rpm = +a; say("RATE " + a + " RPM"); }
   else if (k === "TURNS") { demo.turns = +a; say("TURNS " + a); }
   else if (k === "DIR") { demo.dir = +a; say("DIR " + a); }
@@ -349,6 +384,10 @@ function demoReel(why) {
 function startDemo() {
   if (demoTimer) { clearInterval(demoTimer); demoTimer = null; $("btnDemo").textContent = "Demo data"; setLive(live); addLog("— demo stopped —"); return; }
   demoTimer = setInterval(() => {
+    const sinceArm = Date.now() - demo.armedAt, biting = demo.state === "REELING" || (demo.state === "ARMED" && sinceArm > 5500);
+    const ripple = Math.sin(Date.now() / 4000), wave = Math.max(0, ripple) * .8, wind = Math.max(0, -ripple) * .7;
+    handleLine("model " + JSON.stringify({ on: true, bite: biting, chance: biting ? .97 : .01, certainty: .9, rec: null, clips: {}, info: null,
+      note: "Recording needs the real board.", probs: biting ? { idle: 0, wind: .02, wave: .01, bite: .97 } : { idle: .99 - wave - wind, wind, wave, bite: .01 } }));
     const step = demo.rpm * STEPS_PER_TURN / 60 * 0.25;
     if (demo.pos !== demo.target) demo.pos += Math.sign(demo.target - demo.pos) * Math.min(step, Math.abs(demo.target - demo.pos));
     else if (demo.state === "REELING") { handleLine("LANDED: line reeled in"); demo.state = "LANDED"; handleLine("STATE LANDED"); }
@@ -368,14 +407,20 @@ function render() {
   const r = readings[readings.length - 1];
   if (!r) return;
   $("vState").textContent = r.state;
-  $("vState").className = "value" + (r.state === "REELING" || r.state === "LANDED" ? " crit" : r.state === "ARMED" ? " good" : "");
+  $("vState").className = "state" + (r.state === "REELING" || r.state === "LANDED" ? " crit" : r.state === "ARMED" ? " good" : "");
+  $("btnReset").classList.toggle("next", r.state === "LANDED");
   $("vStateSub").textContent = STATE_SUB[r.state] || "";
   $("vWater").textContent = r.water;
   $("vWaterBadge").className = "badge " + (r.wet ? "good" : "muted");
   $("vWaterBadge").lastElementChild.textContent = r.wet ? "wet: probe in water" : "dry: probe out of water";
   $("vTilt").textContent = r.tilt;
-  $("vTiltSub").textContent = "flips: " + tiltFlips;
+  $("vTiltSub").textContent = tiltFlips + " flips";
   $("vRate").textContent = r.rpm || "–";
+  // the float rises with the line; the depth when arming is its resting place
+  if (r.state === "ARMED" || sceneBase === null) sceneBase = r.pos;
+  const up = Math.max(-18, Math.min(105, reelDir * (r.pos - sceneBase) / STEPS_PER_TURN * 70));
+  $("float").style.transform = `translateY(${-up}px)`;
+  $("line").setAttribute("y2", 196 - up);
   $("vPos").textContent = (reelDir * r.pos / STEPS_PER_TURN).toFixed(2);
   drawChart($("chartTilt"), "tilt", { min: 0, max: 1, step: true, ticks: [0, 1], h: 120, fmt: v => v ? "1" : "0" });
   drawChart($("chartWater"), "water", { min: 0, max: Math.max(300, ...readings.map(d => d.water)) * 1.1,
@@ -452,7 +497,7 @@ setInterval(() => { if (readings.length) render(); }, 1000);
 window.addEventListener("resize", render);
 if (location.hash === "#demo") startDemo();
 else if (BRIDGE) connectBridge();
-else showNotice("Start the bridge with <code>uv run --with pyserial laptop/bridge.py</code> and open <a href='http://localhost:8000'>http://localhost:8000</a>. Or press <b>Demo data</b> to try the page.");
+else showNotice("Start the bridge with <code>.venv/bin/python laptop/bridge.py</code> and open <a href='http://localhost:8000'>http://localhost:8000</a>. Or press <b>Demo data</b> to try the page.");
 </script>
 </body>
 </html>

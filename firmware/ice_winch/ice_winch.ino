@@ -1,12 +1,12 @@
 /*
   Mecha-Fisher winch  (Arduino UNO R4 Minima)
   ------------------------------------------
-  The line hangs still in the ice hole. When the tilt sensor on the rod tip feels a bite,
-  the motor reels the rope in as fast as it can.
+  Streams the tilt and water sensors to the laptop and reels the line in on a bite.
+  The laptop's model decides what is a bite (AUTO 0), or the rule on this board (AUTO 1).
 
   STANDBY  --arm (water OK)-->  ARMED  --bite-->  REELING  --done-->  LANDED  --reset-->  STANDBY
 
-  WIRING (same as before)
+  WIRING
     Encoder CLK/SIA -> D2   DT/SIB -> D3   SW -> D4 (or a wire you tap to GND)
     Tilt DOUT -> D5         LED (+1k) -> D6
     Water VCC -> D7, AOUT -> A0
@@ -20,10 +20,14 @@
   LAPTOP COMMANDS (115200 baud, one per line; the dashboard sends these)
     ARM  DISARM  PULL (reel now)  STOP  RESET
     RATE <2-25>       spool speed in RPM (a 28BYJ-48 on 5 V manages ~15)
-    TURNS <1-50>      how many spool turns one reel-in takes
+    TURNS <0.25-50>   spool turns per reel-in
     DIR <1|-1>        which way is "reel in"
     JOG <steps>       move the line by hand (STANDBY only; 2048 = one turn)
     WATER <on> <off>  wet / dry thresholds for the probe
+    AUTO <1|0>        1 = the board's own bite rule, 0 = the laptop's trained model decides
+    BITE              sent by the model: reel in, only if ARMED
+
+  SAMPLES (50 per second, for the model):  S tilt,flips,moving,water,wet,armed
 
   Library: AccelStepper
 */
@@ -39,7 +43,7 @@ AccelStepper motor(AccelStepper::FULL4WIRE, 8, 10, 9, 11);   // 28BYJ-48 coil or
 // ---------- settings (the laptop can change the ones marked *) ----------
 const long STEPS_PER_TURN = 2048;   // full steps per spool turn
 int   reelRpm    = 14;    // * spool speed in RPM. A 28BYJ-48 on 5 V tops out around 15: if it buzzes and stops, lower it
-int   reelTurns  = 10;    // * spool turns per reel-in (bottle cap ~ 9 cm of rope per turn)
+float reelTurns  = 1.5;   // * spool turns per reel-in (bottle cap ~ 9 cm of rope per turn)
 int   reelDir    = 1;     // * +1 or -1: flip if the motor lets line out instead of taking it in
 int   WATER_ON   = 110;   // * probe reading above this = wet
 int   WATER_OFF  = 60;    // * below this = dry
@@ -64,7 +68,9 @@ bool btnDown = false, longFired = false; unsigned long btnSince = 0;
 int waterLevel = 0; bool waterOk = false, waterPowered = false; unsigned long waterT = 0;
 int tiltState = 0, tiltRaw = 0, tiltRest = 0, tapCount = 0;
 unsigned long tiltChangedAt = 0, tapFirstAt = 0, offRestSince = 0;
-unsigned long statusT = 0;
+unsigned long statusT = 0, sampleT = 0;
+int flips = 0;            // tilt flips since the last sample
+bool autoBite = true;     // * false = the laptop's model decides
 
 // ---------- helpers ----------
 float stepRate() { return reelRpm * STEPS_PER_TURN / 60.0f; }   // RPM -> steps/s
@@ -97,10 +103,10 @@ void arm() {
   setState(ARMED);
 }
 void disarm() { if (state == ARMED) setState(STANDBY); }
-void reelIn(const char* why) {               // the whole point: take the rope in, fast
+void reelIn(const char* why) {               // reel in the configured number of turns
   if (state != ARMED && state != STANDBY) return;
   Serial.print("BITE ("); Serial.print(why); Serial.println(")");
-  moveTo(motor.currentPosition() + (long)reelDir * reelTurns * STEPS_PER_TURN, stepRate());
+  moveTo(motor.currentPosition() + reelDir * lround(reelTurns * STEPS_PER_TURN), stepRate());
   setState(REELING);
 }
 void stopAll() {                             // stop as quickly as the motor can
@@ -156,12 +162,13 @@ void updateTilt(unsigned long now) {
   if (state == ARMED && now - armedAt < ARM_SETTLE_MS) tiltRest = tiltState;   // learn the rest position
   if (now - tiltChangedAt > 5 && tiltRaw != tiltState) {                       // 5 ms debounce
     tiltState = tiltRaw;
-    if (listening) {
+    flips++;
+    if (listening && autoBite) {
       if (tapCount == 0 || now - tapFirstAt > TAP_WINDOW_MS) { tapCount = 0; tapFirstAt = now; }
       if (++tapCount >= TAP_EDGES) { reelIn("double tap"); return; }
     }
   }
-  if (listening) {
+  if (listening && autoBite) {
     if (tiltState != tiltRest) {
       if (!offRestSince) offRestSince = now;
       else if (now - offRestSince > HOLD_MS) reelIn("held pull");
@@ -175,6 +182,8 @@ void handleCommand(char* c) {
   if      (!strcmp(c, "ARM"))    arm();
   else if (!strcmp(c, "DISARM")) disarm();
   else if (!strcmp(c, "PULL"))   reelIn("manual");
+  else if (!strcmp(c, "BITE"))   { if (state == ARMED) reelIn("model"); }
+  else if (sscanf(c, "AUTO %ld", &a) == 1) autoBite = a != 0;
   else if (!strcmp(c, "STOP"))   stopAll();
   else if (!strcmp(c, "RESET"))  { stopAll(); }
   else if (sscanf(c, "RATE %ld", &a) == 1) {
@@ -182,7 +191,7 @@ void handleCommand(char* c) {
     if (motor.distanceToGo() != 0) motor.setMaxSpeed(stepRate());
     Serial.print("RATE "); Serial.print(reelRpm); Serial.println(" RPM");
   }
-  else if (sscanf(c, "TURNS %ld", &a) == 1) { reelTurns = constrain(a, 1L, 50L); Serial.print("TURNS "); Serial.println(reelTurns); }
+  else if (!strncmp(c, "TURNS ", 6) && atof(c + 6) > 0) { reelTurns = constrain((float)atof(c + 6), 0.25f, 50.0f); Serial.print("TURNS "); Serial.println(reelTurns); }
   else if (sscanf(c, "DIR %ld", &a) == 1)   { reelDir = a < 0 ? -1 : 1; Serial.print("DIR "); Serial.println(reelDir); }
   else if (sscanf(c, "JOG %ld", &a) == 1)   jog(constrain(a, -STEPS_PER_TURN * 10, STEPS_PER_TURN * 10));
   else if (sscanf(c, "WATER %ld %ld", &a, &b) == 2 && a > b && b >= 0 && a <= 1023) {
@@ -247,6 +256,14 @@ void loop() {
   updateSerial();
   updateLed(now);
 
+  if (now - sampleT >= 20) {                     // 50 Hz samples for the model
+    sampleT = now;
+    char s[40];
+    snprintf(s, sizeof s, "S %d,%d,%d,%d,%d,%d", tiltState, flips, motor.distanceToGo() != 0, waterLevel, waterOk, state == ARMED);
+    Serial.println(s);
+    flips = 0;
+  }
+
   if (now - statusT >= 250) {                    // 4 Hz status for the dashboard / Serial Monitor
     statusT = now;
     Serial.print("status state="); Serial.print(STATE_NAME[state]);
@@ -257,6 +274,7 @@ void loop() {
     Serial.print(" rpm="); Serial.print(reelRpm);
     Serial.print(" spt="); Serial.print(STEPS_PER_TURN);
     Serial.print(" turns="); Serial.print(reelTurns);
-    Serial.print(" dir="); Serial.println(reelDir);
+    Serial.print(" dir="); Serial.print(reelDir);
+    Serial.print(" auto="); Serial.println(autoBite ? 1 : 0);
   }
 }

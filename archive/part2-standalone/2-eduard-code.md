@@ -64,9 +64,6 @@ Press Enter, wait for **GO**, and Person 3 does the movement for 2 seconds:
 | Prompt | Movement |
 |---|---|
 | idle | Nothing |
-| rock | One slow down and up |
-| flutter | Light shaking from the side |
-| handling | Gently move the handle |
 | bite | Two quick tugs on the line |
 
 If `bite` clips always say `Flips 0`, the sensor missed them. Ask Person 1 to adjust it, then start again.
