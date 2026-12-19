@@ -1,3 +1,5 @@
+![Mecha-Fisher](docs/media/cover.png)
+
 # Mecha-Fisher
 
 An ice-fishing rod that detects a bite and reels in the line automatically. An Arduino reads the sensors, a Random Forest on a laptop classifies the movement, and a stepper motor pulls up the line.
@@ -6,7 +8,7 @@ An ice-fishing rod that detects a bite and reels in the line automatically. An A
 
 [Demo video](docs/media/demo.mp4) · [Hardware](docs/hardware.md) · [Machine learning](docs/machine-learning.md)
 
-Built by a team of three in about five hours at Hardware Tinker Night (Tinker's Garage, Turku Startup Hub), December 2026.
+Built by a team of three in about five hours at Hardware Tinker Night (Tinker's Garage, Turku Startup Hub), December 2026. Because time was short, much of the code and documentation was developed with AI assistance.
 
 ## How it works
 
@@ -22,7 +24,7 @@ flowchart LR
 
 The model classifies the last 2 seconds of sensor data as **idle**, **wind**, **wave** or **bite**. Two bite predictions in a row with at least 90% certainty trigger the motor, but only if the winch is armed and the probe is in water.
 
-![Dashboard](docs/media/dashboard.png)
+![The dashboard shows an ice hole that spells out the prediction and reacts to a bite](docs/media/dashboard.gif)
 
 *Dashboard in demo mode.*
 
