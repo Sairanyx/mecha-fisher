@@ -93,7 +93,7 @@ uv pip install -r laptop/requirements.txt
 | `firmware/` | Arduino sketch |
 | `laptop/` | USB bridge, dashboard, training and simulation |
 | `model/` | Trained model and test results |
-| `data/` | Local recordings, not published |
+| `data/` | Simulated wind and wave clips. Our own recordings are not published |
 | `tests/` | End-to-end test with a simulated board |
 | `docs/` | Documentation and media |
 

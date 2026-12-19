@@ -3,9 +3,10 @@
 __pycache__/
 *.pyc
 
-# recordings, simulated clips and the event database stay on your own machine
+# our recordings and the event database stay private, only the simulated demo clips are shared
 data/*
 !data/README.md
+!data/simulated/
 *.db
 
 # only our trained model is shared
