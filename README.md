@@ -67,7 +67,6 @@ uv pip install -r laptop/requirements.txt
 | `data/` | Local recordings, not published |
 | `tests/` | End-to-end test with a simulated board |
 | `docs/` | Documentation and media |
-| `archive/` | Earlier versions and event plans |
 
 ## The build
 
