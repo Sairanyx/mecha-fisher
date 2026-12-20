@@ -106,3 +106,7 @@ uv pip install -r laptop/requirements.txt
 ## Team
 
 [@Sairanyx](https://github.com/Sairanyx) · [@ThorbenJS](https://github.com/ThorbenJS) · [@yasashagit](https://github.com/yasashagit)
+
+## License
+
+© 2026 the Mecha-Fisher team. All rights reserved. You are welcome to look around, but please ask us before using or copying anything. See [LICENSE](LICENSE).
