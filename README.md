@@ -4,6 +4,11 @@
 
 **An ice-fishing rod that feels the bite and reels in by itself.**
 
+[![License: all rights reserved](https://img.shields.io/badge/license-all_rights_reserved-8fdcf2?labelColor=0b1e2a)](LICENSE)
+![Built at Hardware Tinker Night, Turku](https://img.shields.io/badge/built_at-Hardware_Tinker_Night%2C_Turku-8fdcf2?labelColor=0b1e2a)
+[![Arduino UNO R4](https://img.shields.io/badge/Arduino-UNO_R4-8fdcf2?labelColor=0b1e2a&logo=arduino&logoColor=8fdcf2)](docs/hardware.md)
+[![Model: Random Forest](https://img.shields.io/badge/model-Random_Forest-8fdcf2?labelColor=0b1e2a&logo=scikitlearn&logoColor=8fdcf2)](docs/machine-learning.md)
+
 Two small sensors watch the line. A machine learning model on a laptop decides if the movement is wind, waves or a fish. If it is a bite, a motor pulls up the line.
 
 ![The line is tugged, the system detects it and the motor lifts the float](docs/media/demo.gif)
