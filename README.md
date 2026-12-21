@@ -115,3 +115,7 @@ uv pip install -r laptop/requirements.txt
 ## License
 
 © 2026 the Mecha-Fisher team. All rights reserved. You are welcome to look around, but please ask us before using or copying anything. See [LICENSE](LICENSE).
+
+---
+
+Part of my portfolio. More projects and my studies: [journey-to-ai-robotics](https://github.com/Sairanyx/journey-to-ai-robotics)
