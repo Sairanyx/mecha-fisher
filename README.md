@@ -17,6 +17,10 @@ Two small sensors watch the line. A machine learning model on a laptop decides i
 
 A team of three built this demo in about five hours at Hardware Tinker Night (Tinker's Garage, Turku Startup Hub) in December 2026. Because time was short, much of the code and documentation was developed with AI assistance.
 
+## The idea
+
+For some communities, ice fishing is food and income, not a hobby. With the line deep under the ice, it is hard to know if there is a fish on it, and a missed bite is a lost catch. We wanted to help the people who depend on every catch, with a rod that notices the bite and reels in for them.
+
 ## What we made
 
 - **A working rig.** A rod tip with a tilt switch, a foam float with a water probe, and a spool turned by a stepper motor.
@@ -66,6 +70,7 @@ Tugs and still rod are cross-validated. Rocking was never used for training. The
 
 This is a small demo, not a product. With more work, the same idea could help:
 
+- **Communities and fishers who live from the catch**, so fewer bites go unnoticed.
 - **Ice fishers** who want to wait somewhere warm or watch several holes at once.
 - **People with limited hand strength or mobility**, for whom holding a rod or reeling in is hard.
 - **Schools and hobbyists** who want a small, complete example of sensors, machine learning and a motor working together.
